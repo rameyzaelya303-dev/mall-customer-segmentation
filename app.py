@@ -21,7 +21,7 @@ from sklearn.metrics import (
 # =============================================================================
 st.set_page_config(
     page_title="Mall Customer Segmentation",
-    page_icon="🛍️",
+    page_icon="📊",
     layout="wide"
 )
 
@@ -29,52 +29,52 @@ st.set_page_config(
 # COLOR PALETTE
 # =============================================================================
 BG_COLOR = "#FFFFFF"
-NAVY = "#202A35"
+NAVY = "#172B4D"
 SIDEBAR_COLOR = "#FAFAF9"
-PRIMARY = "#315F9B"
+PRIMARY = "#1769AA"
 SECONDARY = "#64748B"
-TEXT_COLOR = "#252B33"
-MUTED = "#68717D"
-GRID_COLOR = "#E8EAED"
+TEXT_COLOR = "#202733"
+MUTED = "#667085"
+GRID_COLOR = "#E9EEF4"
 
 FITUR = ["Age", "Income", "Spending"]
 
 # Feature colors: restrained and clearly distinguishable.
 C_FITUR = {
-    "Age": "#3569A8",
-    "Income": "#C47728",
-    "Spending": "#25836B"
+    "Age": "#2878B5",
+    "Income": "#D18A45",
+    "Spending": "#258A78"
 }
 
 # Keep cluster identities distinct and consistent in every chart.
 CLUSTER_PALETTE = [
-    "#3569A8",  # Blue
-    "#D17A24",  # Orange
-    "#27836B",  # Green
-    "#7957A6",  # Purple
-    "#C34F59",  # Red
-    "#A88916",  # Gold
-    "#16849A",  # Teal
-    "#986044",  # Brown
-    "#596579"   # Slate
+    "#2878B5",  # Blue
+    "#D18A45",  # Amber
+    "#258A78",  # Teal green
+    "#8064A8",  # Purple
+    "#C65F68",  # Rose red
+    "#A58A35",  # Gold
+    "#398FA8",  # Cyan blue
+    "#9A7059",  # Warm brown
+    "#64748B"   # Slate
 ]
 
 GENDER_PALETTE = {
-    "Female": "#B85B83",
-    "Male": "#3569A8"
+    "Female": "#B96C91",
+    "Male": "#2878B5"
 }
 
 SCENARIO_PALETTE = {
-    "S1": "#3569A8",
-    "S2": "#D17A24",
-    "S3": "#27836B",
-    "S4": "#7957A6"
+    "S1": "#2878B5",
+    "S2": "#D18A45",
+    "S3": "#258A78",
+    "S4": "#8064A8"
 }
 
 MODEL_PALETTE = {
-    "K-Means": "#3569A8",
-    "Hierarchical": "#27836B",
-    "DBSCAN": "#D17A24"
+    "K-Means": "#2878B5",
+    "Hierarchical": "#258A78",
+    "DBSCAN": "#D18A45"
 }
 
 # =============================================================================
@@ -101,7 +101,7 @@ sns.set_theme(
 
 plt.rcParams["axes.spines.top"] = False
 plt.rcParams["axes.spines.right"] = False
-plt.rcParams["axes.titleweight"] = "medium"
+plt.rcParams["axes.titleweight"] = "semibold"
 plt.rcParams["axes.titlesize"] = 10
 plt.rcParams["axes.labelsize"] = 8.5
 plt.rcParams["xtick.labelsize"] = 8
@@ -115,123 +115,113 @@ st.markdown(
     """
     <style>
     :root {
-        --ink: #252B33;
-        --muted: #68717D;
-        --line: #E7E9EC;
-        --soft: #F7F8F9;
+        --ink: #202733;
+        --muted: #667085;
+        --line: #E8EDF3;
+        --blue: #1769AA;
+        --soft-blue: #F3F8FD;
     }
 
     .stApp {
-        background: #FFFFFF;
+        background: linear-gradient(115deg, #FFFFFF 0%, #FFFFFF 72%, #F7FAFE 100%);
         color: var(--ink);
     }
 
-    [data-testid="stHeader"] {
-        background: rgba(255,255,255,0.96);
-    }
+    [data-testid="stHeader"] { background: rgba(255,255,255,0.96); }
 
     [data-testid="stMainBlockContainer"] {
-        max-width: 1180px;
-        padding-top: 2.2rem;
-        padding-bottom: 3rem;
+        max-width: 1160px;
+        padding-top: 1.7rem;
+        padding-bottom: 2.5rem;
     }
 
     [data-testid="stSidebar"] {
-        background: #FAFAFA;
+        background: #FBFCFE;
         border-right: 1px solid var(--line);
     }
-
-    [data-testid="stSidebar"] * {
-        color: var(--ink);
-    }
-
+    [data-testid="stSidebar"] * { color: var(--ink); }
     [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
         color: var(--muted);
     }
-
     [data-testid="stSidebar"] [data-baseweb="radio"] label {
-        color: var(--ink);
-        font-size: 0.91rem;
+        font-size: 0.92rem;
     }
 
     h1, h2, h3, h4 {
         color: var(--ink) !important;
-        letter-spacing: -0.025em;
-        font-weight: 600 !important;
+        letter-spacing: -0.035em;
+        font-weight: 650 !important;
     }
-
-    h1 { font-size: 1.85rem !important; }
-    h2 { font-size: 1.35rem !important; }
+    h1 { font-size: 2.05rem !important; }
+    h2 { font-size: 1.35rem !important; margin-top: 1.7rem !important; }
     h3 { font-size: 1.08rem !important; }
     h4 { font-size: 0.98rem !important; }
 
     [data-testid="stMetric"] {
-        background: transparent;
-        border: 0;
-        border-left: 1px solid var(--line);
-        border-radius: 0;
-        padding: 0.15rem 0.8rem;
+        background: #FFFFFF;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 0.9rem 1rem;
+        box-shadow: 0 5px 18px rgba(31, 55, 82, 0.035);
     }
-
-    [data-testid="stMetricLabel"] {
-        color: var(--muted) !important;
-        font-size: 0.8rem;
-    }
-
+    [data-testid="stMetricLabel"] { color: var(--muted) !important; }
     [data-testid="stMetricValue"] {
         color: var(--ink) !important;
-        font-size: 1.45rem;
-        font-weight: 600;
+        font-size: 1.55rem;
+        font-weight: 650;
     }
 
     .kpi {
-        background: transparent;
-        border: 0;
-        border-left: 1px solid var(--line);
-        border-radius: 0;
-        padding: 4px 12px;
-        text-align: left;
-        margin-bottom: 8px;
-        color: var(--ink);
+        background: #FFFFFF;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 12px 14px;
+        margin: 2px 0 10px;
+        box-shadow: 0 4px 16px rgba(31, 55, 82, 0.035);
     }
-
     .kpi .v {
         font-size: 1.45rem;
-        font-weight: 600;
-        line-height: 1.35;
+        font-weight: 700;
+        line-height: 1.3;
         color: var(--ink);
     }
-
-    .kpi .l {
-        font-size: 0.78rem;
-        color: var(--muted);
-    }
+    .kpi .l { font-size: 0.8rem; color: var(--muted); }
 
     .scn {
         background: #FFFFFF;
         border: 1px solid var(--line);
-        border-top: 2px solid var(--scenario-color, #3569A8);
-        border-radius: 3px;
+        border-top: 3px solid var(--scenario-color, var(--blue));
+        border-radius: 12px;
         padding: 13px 14px;
         color: var(--ink);
-        min-height: 150px;
-        box-shadow: none;
+        min-height: 135px;
+        box-shadow: 0 4px 16px rgba(31, 55, 82, 0.035);
     }
-
     .scn h4 { color: var(--ink) !important; margin: 0 0 8px 0; }
 
     div[data-testid="stExpander"] {
         border: 1px solid var(--line);
-        border-radius: 3px;
+        border-radius: 10px;
     }
-
-    div[data-testid="stAlert"] { border-radius: 3px; }
-
+    div[data-testid="stAlert"] {
+        border-radius: 10px;
+        border: 1px solid var(--line);
+    }
     hr { border-color: var(--line); }
+    [data-testid="stDataFrame"] { border: 1px solid var(--line); border-radius: 10px; }
 
-    [data-testid="stDataFrame"] { border: 1px solid var(--line); }
-
-    .block-container { gap: 1.2rem; }
+    .stButton > button, .stDownloadButton > button {
+        border-radius: 999px;
+        border: 1px solid #B8D2E8;
+        color: var(--blue);
+        background: #FFFFFF;
+    }
+    .stButton > button[kind="primary"] {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #FFFFFF;
+    }
+    .block-container { gap: 1.1rem; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -253,47 +243,47 @@ def kpi(col, icon, label, value, color):
 # =============================================================================
 PERSONA = {
     ("High", "High"): (
-        "VIP Shopper", "💎", "#00b894",
+        "VIP Shopper", "", CLUSTER_PALETTE[0],
         "Customers with high income and high spending activity. This is the most profitable segment for the mall.",
         "Offer premium loyalty programs, early access to new products, and personalized shopping services."
     ),
     ("High", "Mid"): (
-        "Affluent Moderate", "🛍️", "#0984e3",
+        "Affluent Moderate", "", CLUSTER_PALETTE[1],
         "Customers with high income but moderate spending. There is still room to increase their spending.",
         "Offer product bundles and high-value products to encourage more spending."
     ),
     ("High", "Low"): (
-        "Careful Saver", "🧐", "#6c5ce7",
+        "Careful Saver", "", CLUSTER_PALETTE[2],
         "Customers with high income but low spending. They represent significant untapped potential.",
         "Use exclusive campaigns, premium experiences, and personalized recommendations to encourage spending."
     ),
     ("Mid", "High"): (
-        "Trendy Spender", "🛒", "#e17055",
+        "Trendy Spender", "", CLUSTER_PALETTE[3],
         "Customers with moderate income but high spending activity.",
         "Offer seasonal promotions, 0% installment plans, and cashback programs to maintain loyalty."
     ),
     ("Mid", "Mid"): (
-        "Everyday Shopper", "🙂", "#fdcb6e",
+        "Everyday Shopper", "", CLUSTER_PALETTE[4],
         "Customers with moderate income and spending levels. This segment is usually the largest group.",
         "Provide regular promotions, reward points, and family programs to increase visit frequency."
     ),
     ("Mid", "Low"): (
-        "Selective Buyer", "🤔", "#a29bfe",
+        "Selective Buyer", "", CLUSTER_PALETTE[5],
         "Customers with moderate income but low spending who tend to shop only for specific needs.",
         "Offer targeted vouchers and relevant product recommendations."
     ),
     ("Low", "High"): (
-        "Enthusiastic Shopper", "🎉", "#fd79a8",
+        "Enthusiastic Shopper", "", CLUSTER_PALETTE[6],
         "Customers with low income but high spending. They are often younger and more impulsive shoppers.",
         "Offer affordable discount tiers, flash sales, and community promotions. Encourage responsible spending."
     ),
     ("Low", "Mid"): (
-        "Budget Regular", "👜", "#74b9ff",
+        "Budget Regular", "", CLUSTER_PALETTE[7],
         "Customers with low income and moderate spending who are generally price-sensitive.",
         "Offer budget-friendly packages and price promotions for everyday needs."
     ),
     ("Low", "Low"): (
-        "Frugal Shopper", "🪙", "#b2bec3",
+        "Frugal Shopper", "", CLUSTER_PALETTE[8],
         "Customers with both low income and low spending. They are very careful with their money.",
         "Offer small-value vouchers, free coupons, and clearance promotions."
     ),
@@ -856,7 +846,7 @@ def metric_row(m):
 # SIDEBAR AND DATA
 # =============================================================================
 st.markdown("# Mall Customer Segmentation")
-st.caption("Customer analysis using age, annual income, and spending score")
+
 
 st.sidebar.title("Mall Customer Segmentation")
 
