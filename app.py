@@ -95,13 +95,12 @@ plt.rcParams.update(
 st.markdown(
     """
 <style>
-/* Dashboard styling: warm, structured, and restrained. */
 :root {
     --ink: #332B2D;
     --muted: #766C6A;
-    --hairline: #EADFE3;
+    --hairline: #ECE5E7;
     --surface: #FFFFFF;
-    --canvas: #FFFCFD;
+    --canvas: #FFFEFE;
 }
 html, body, .stApp, [class*="css"] {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
@@ -110,173 +109,117 @@ html, body, .stApp, [class*="css"] {
 .stApp { background: var(--canvas); }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] {
-    max-width: 1240px;
-    padding-top: 1.45rem;
+    max-width: 1260px;
+    padding-top: 1.5rem;
     padding-bottom: 3rem;
 }
-/* Keep the navigation area light and distinct from the canvas. */
-[data-testid="stSidebar"] {
-    background: #FBF6F8;
-    border-right: 1px solid #F0E5EA;
+
+/* Light, quiet sidebar */
+[data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {
+    background: #FCF8FA;
 }
-[data-testid="stSidebar"] > div:first-child { background: #FBF6F8; }
+[data-testid="stSidebar"] { border-right: 1px solid #F0E8EC; }
+[data-testid="stSidebar"] .eyebrow {
+    color: #927C85; font-size: .68rem; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase; margin-bottom: 5px;
+}
 [data-testid="stSidebar"] [data-testid="stFileUploader"] section {
-    background: #FFFFFF;
-    border: 1px dashed #DCCBD2;
-    border-radius: 12px;
+    background: #FFFFFF; border: 1px dashed #DDCFD5; border-radius: 12px;
 }
 [data-testid="stSidebar"] [data-baseweb="select"] > div,
 [data-testid="stSidebar"] input { background: #FFFFFF !important; }
 [data-testid="stSidebar"] [role="radiogroup"] label {
-    border-radius: 9px;
-    padding: .22rem .4rem;
+    border-radius: 9px; padding: .28rem .45rem;
 }
-[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #F5E9EE; }
+[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #F5EDF1; }
 
-/* Standard hierarchy, no eyebrow or kicker labels. */
+/* Clear heading hierarchy; page subtitles are intentionally not rendered. */
 [data-testid="stMainBlockContainer"] h1 {
-    color: #332B2D;
-    font-size: 2.05rem;
-    font-weight: 680;
-    letter-spacing: -.04em;
-    line-height: 1.16;
-    margin: 0 0 .42rem 0;
-}
-.page-description {
-    color: #766C6A;
-    font-size: .98rem;
-    line-height: 1.55;
-    margin: 0 0 1.55rem 0;
-    max-width: 760px;
+    color: #332B2D; font-size: 2.05rem; font-weight: 680;
+    letter-spacing: -.04em; line-height: 1.16; margin: 0 0 .7rem 0;
 }
 .stitle {
-    font-size: 1.22rem;
-    font-weight: 680;
-    letter-spacing: -.025em;
-    margin: 2rem 0 .9rem 0;
-    color: #40363A;
-    padding: 0 0 .58rem 0;
-    border-bottom: 1px solid var(--hairline);
+    font-size: 1.18rem; font-weight: 680; letter-spacing: -.025em;
+    margin: 2rem 0 .9rem 0; color: #40363A;
+    padding: 0 0 .58rem 0; border-bottom: 1px solid var(--hairline);
 }
 
-/* KPI summary: stronger visual weight, retaining each original pastel accent. */
+/* Neutral cards with restrained pastel accents. */
 .kpi {
-    position: relative;
-    min-height: 112px;
-    padding: 15px 16px 14px;
-    margin: 0 0 9px;
-    background: #FFFFFF;
-    border: 1px solid #EDE3E7;
-    border-radius: 15px;
-    box-shadow: 0 2px 8px rgba(74, 43, 56, .035);
+    min-height: 108px; padding: 15px 16px 14px; margin: 0 0 9px;
+    background: #FFFFFF; border: 1px solid #EEE7EA; border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(74, 43, 56, .025);
 }
-.kpi .bar { width: 27px; height: 4px; border-radius: 8px; margin-bottom: 11px; }
-.kpi .v {
-    font-size: 1.78rem;
-    font-weight: 680;
-    letter-spacing: -.04em;
-    line-height: 1.12;
-    color: #332B2D;
-}
-.kpi .l { font-size: .8rem; color: #766C6A; margin-top: 6px; line-height: 1.35; }
+.kpi .bar { width: 25px; height: 4px; border-radius: 8px; margin-bottom: 11px; }
+.kpi .v { font-size: 1.75rem; font-weight: 680; letter-spacing: -.04em; line-height: 1.12; color: #332B2D; }
+.kpi .l { font-size: .79rem; color: #766C6A; margin-top: 6px; line-height: 1.35; }
 
-/* Key insight tiles: small, compact and color-coded, not oversized cards. */
 .chip {
-    min-height: 105px;
-    padding: 12px 13px 13px;
-    margin: 0 0 10px;
-    background: #FFFFFF;
-    border: 1px solid #EDE3E7;
-    border-top: 3px solid var(--c);
-    border-radius: 12px;
-    box-shadow: 0 2px 7px rgba(74, 43, 56, .025);
+    min-height: 100px; padding: 12px 13px 13px; margin: 0 0 10px;
+    background: #FFFFFF; border: 1px solid #EEE7EA;
+    border-left: 3px solid var(--c); border-radius: 12px;
+    box-shadow: 0 2px 7px rgba(74, 43, 56, .02);
 }
-.chip .k { font-size: .75rem; font-weight: 650; color: #766C6A; }
-.chip .k::before {
-    content: ""; display: inline-block; width: 7px; height: 7px;
-    margin: 0 7px 1px 0; border-radius: 50%; background: var(--c);
-}
-.chip .t { font-size: 1.02rem; font-weight: 680; margin: 5px 0 3px; color: #40363A; }
-.chip .s { font-size: .8rem; color: #766C6A; line-height: 1.4; }
+.chip .k { font-size: .74rem; font-weight: 650; color: #766C6A; }
+.chip .t { font-size: 1rem; font-weight: 680; margin: 5px 0 3px; color: #40363A; }
+.chip .s { font-size: .79rem; color: #766C6A; line-height: 1.4; }
 
-/* Persona panels: preserve the cluster color as a clear left-side marker. */
 .pc {
-    padding: 15px 16px 16px 17px;
-    background: #FFFFFF;
-    border: 1px solid #EDE3E7;
-    border-left: 5px solid var(--c);
-    border-radius: 14px;
-    margin: 0 0 14px;
-    box-shadow: 0 3px 10px rgba(74, 43, 56, .035);
+    padding: 15px 16px 16px 17px; background: #FFFFFF;
+    border: 1px solid #EEE7EA; border-left: 4px solid var(--c);
+    border-radius: 13px; margin: 0 0 14px;
+    box-shadow: 0 2px 8px rgba(74, 43, 56, .025);
 }
-.pc .n { font-size: 1.08rem; font-weight: 680; color: #40363A; }
-.pc .m { font-size: .78rem; color: #766C6A; margin-top: 4px; }
+.pc .n { font-size: 1.06rem; font-weight: 680; color: #40363A; }
+.pc .m { font-size: .76rem; color: #766C6A; margin-top: 4px; }
 .pc .st {
-    display: flex; flex-wrap: wrap; gap: 23px;
-    margin: 13px 0 11px; padding: 11px 0;
-    border-top: 1px solid #F0E9EC; border-bottom: 1px solid #F0E9EC;
+    display: flex; flex-wrap: wrap; gap: 23px; margin: 12px 0 10px;
+    padding: 11px 0; border-top: 1px solid #F1EBEE; border-bottom: 1px solid #F1EBEE;
 }
-.pc .st b { display: block; font-size: 1.28rem; font-weight: 680; color: #66515A; line-height: 1.15; }
-.pc .st span { font-size: .73rem; color: #766C6A; }
-.pc .d { font-size: .88rem; line-height: 1.52; color: #51464A; }
+.pc .st b { display: block; font-size: 1.24rem; font-weight: 680; color: #66515A; line-height: 1.15; }
+.pc .st span { font-size: .72rem; color: #766C6A; }
+.pc .d { font-size: .85rem; line-height: 1.5; color: #51464A; }
 
-/* Feature scenarios: individual pastel marker, shared neutral surface. */
 .scn {
-    min-height: 132px;
-    padding: 13px 14px 14px;
-    background: #FFFFFF;
-    border: 1px solid #EDE3E7;
-    border-top: 4px solid var(--c);
-    border-radius: 13px;
-    box-shadow: 0 2px 8px rgba(74, 43, 56, .03);
+    min-height: 128px; padding: 13px 14px 14px; background: #FFFFFF;
+    border: 1px solid #EEE7EA; border-top: 3px solid var(--c);
+    border-radius: 12px; box-shadow: 0 2px 8px rgba(74, 43, 56, .02);
 }
-.scn .k { font-size: .74rem; font-weight: 700; color: #766C6A; letter-spacing: .04em; }
-.scn .t { font-size: 1rem; font-weight: 680; margin: 5px 0 6px; color: #40363A; }
-.scn .s { font-size: .79rem; color: #766C6A; line-height: 1.45; }
-.scn .v { font-size: 1.28rem; font-weight: 680; margin-top: 10px; }
+.scn .k { display: inline-flex; align-items: center; justify-content: center;
+    min-width: 27px; height: 22px; padding: 0 6px; border-radius: 6px;
+    background: color-mix(in srgb, var(--c) 25%, white); font-size: .7rem;
+    font-weight: 750; color: #51464A; }
+.scn .t { font-size: .98rem; font-weight: 680; margin: 8px 0 5px; color: #40363A; }
+.scn .s { font-size: .77rem; color: #766C6A; line-height: 1.43; }
+.scn .v { font-size: 1.22rem; font-weight: 680; margin-top: 9px; }
 
-/* Notes remain transparent: only the thick left accent is visible. */
+/* Notes stay transparent, with only a strong left rule. */
 .take {
-    background: transparent;
-    border: 0;
-    border-left: 4px solid #C87596;
-    color: #51464A;
-    border-radius: 0;
-    padding: 8px 0 8px 15px;
-    margin: 14px 0 9px;
-    font-size: .92rem;
-    line-height: 1.58;
-    box-shadow: none;
+    background: transparent; border: 0; border-left: 4px solid #C87596;
+    color: #51464A; border-radius: 0; padding: 8px 0 8px 15px;
+    margin: 14px 0 9px; font-size: .9rem; line-height: 1.55; box-shadow: none;
 }
 .take b { font-weight: 680; color: #493944; }
 
-/* Give chart regions room without forcing every element into a card. */
-[data-testid="stPlotlyChart"], [data-testid="stPyplot"] {
-    border-radius: 12px;
-}
-[data-testid="stImage"] img {
-    background: transparent; border: 0; border-radius: 10px;
-    box-shadow: none; padding: 0; max-width: 100%;
-}
-.comp-legend {
-    font-size: .75rem; line-height: 1.5; color: #555D66;
-    min-height: 58px; padding: 9px 10px;
-    border-top: 1px solid #EDE3E7;
-}
+[data-testid="stPlotlyChart"], [data-testid="stPyplot"] { border-radius: 12px; }
+[data-testid="stImage"] img { background: transparent; border: 0; border-radius: 10px; box-shadow: none; padding: 0; max-width: 100%; }
+.comp-legend { font-size: .74rem; line-height: 1.5; color: #555D66; min-height: 58px; padding: 9px 10px; border-top: 1px solid #EEE7EA; }
 .comp-legend span { display: inline-block; margin: 1px 8px 2px 0; white-space: nowrap; }
 
+/* Rounded, quiet controls across the app. */
 .stButton > button, .stDownloadButton > button {
-    border-radius: 9px;
-    border: 1px solid #DCCBD2;
-    color: #493944;
-    background: #FFFFFF;
-    font-weight: 620;
-    padding: .42rem .85rem;
+    border-radius: 9px; border: 1px solid #DED3D8; color: #493944;
+    background: #FFFFFF; font-weight: 620; padding: .42rem .85rem;
     transition: border-color .15s ease, background .15s ease;
 }
 .stButton > button:hover, .stDownloadButton > button:hover {
-    border-color: #C87596; color: #493944; background: #FFF9FB;
+    border-color: #C87596; color: #493944; background: #FFFAFC;
 }
+[data-baseweb="select"] > div, [data-baseweb="input"] > div,
+[data-baseweb="textarea"] > div { border-radius: 9px !important; }
+[data-testid="stSlider"] [data-baseweb="slider"] { padding-top: .25rem; }
+[data-testid="stMultiSelect"] [data-baseweb="tag"] { border-radius: 7px; }
+
 @media (max-width: 800px) {
     [data-testid="stMainBlockContainer"] { padding-left: 1rem; padding-right: 1rem; }
     [data-testid="stMainBlockContainer"] h1 { font-size: 1.7rem; }
@@ -346,23 +289,23 @@ def show(fig):
 # PERSONA
 # =============================================================================
 PERSONA = {
-    ("High", "High"): ("VIP Shopper", "These customers have high income and spending, making them the most valuable segment. Premium loyalty benefits and early access may suit them.",
+    ("High", "High"): ("VIP Shopper", "High income and high spending make this a valuable customer group. Premium rewards and early access may appeal to them.",
                        ""),
-    ("High", "Mid"): ("Affluent Moderate", "These customers have high income but spend moderately. Bundles and high-value offers may encourage more visits.",
+    ("High", "Mid"): ("Affluent Moderate", "They have high income but spend at a moderate level. Curated bundles may encourage more visits.",
                       ""),
-    ("High", "Low"): ("Careful Saver", "These customers have high income but spend less at the mall. Personalized campaigns may help uncover what would motivate a visit.",
+    ("High", "Low"): ("Careful Saver", "They have high income but spend less at the mall. Relevant, personalized offers may bring them in more often.",
                       ""),
-    ("Mid", "High"): ("Trendy Spender", "These customers have moderate income and spend actively. Seasonal promotions and cashback may appeal to them.",
+    ("Mid", "High"): ("Trendy Spender", "They spend actively despite a moderate income. Seasonal deals and cashback may interest them.",
                       ""),
-    ("Mid", "Mid"): ("Everyday Shopper", "These customers have moderate income and spending. Regular promotions and reward points can help maintain their activity.",
+    ("Mid", "Mid"): ("Everyday Shopper", "Their income and spending are both moderate. Regular offers and reward points can help maintain engagement.",
                      ""),
-    ("Mid", "Low"): ("Selective Buyer", "These customers have moderate income but spend less. Targeted vouchers may give them a reason to purchase more often.",
+    ("Mid", "Low"): ("Selective Buyer", "They have moderate income but spend less. Targeted vouchers may encourage more frequent purchases.",
                      ""),
-    ("Low", "High"): ("Enthusiastic Shopper", "These customers have lower income but a high spending score. Affordable deals and flash sales may fit their shopping habits.",
+    ("Low", "High"): ("Enthusiastic Shopper", "They spend actively despite a lower income. Affordable deals and flash sales may suit them.",
                       ""),
-    ("Low", "Mid"): ("Budget Regular", "These customers have lower income and moderate spending. Budget-friendly bundles may be relevant to them.",
+    ("Low", "Mid"): ("Budget Regular", "They have lower income and moderate spending. Budget-friendly bundles may be a good fit.",
                      ""),
-    ("Low", "Low"): ("Frugal Shopper", "These customers have lower income and spending scores. Small vouchers and clearance offers may encourage occasional purchases.",
+    ("Low", "Low"): ("Frugal Shopper", "They have lower income and spend less. Small vouchers and clearance offers may encourage occasional visits.",
                      ""),
 }
 
@@ -384,7 +327,7 @@ def build_info(df, col):
 
         if cid == -1:
             info[cid] = dict(name="Noise / Outlier", color=GRAY, n=len(sub), age=age,
-                             inc=inc, sp=sp, desc="This point does not belong to a dense group and should be reviewed separately.",
+                             inc=inc, sp=sp, desc="This customer does not fit a dense cluster and is treated as an outlier.",
                              tip="")
             continue
 
@@ -653,7 +596,7 @@ st.sidebar.caption("DMV Final Project B · Kayla · Tazkira · Rameyza")
 # 1. EDA
 # =============================================================================
 if halaman.startswith("1."):
-    header("Step 1", "Data & EDA", "A quick look at who the customers are.")
+    header("Step 1", "Data & EDA")
 
     c = st.columns(5)
     kpi(c[0], "Customers", len(df), BLUE)
@@ -764,7 +707,7 @@ if halaman.startswith("1."):
 # 2. FEATURE ENGINEERING
 # =============================================================================
 elif halaman.startswith("2."):
-    header("Step 2", "Feature Engineering", "Four feature sets tested for the best clusters.")
+    header("Step 2", "Feature Engineering")
 
     sc = [
         ("S1", "Basic", "Age, Income, Spending", "Standardized"),
@@ -812,7 +755,7 @@ elif halaman.startswith("2."):
 # 3. K-MEANS
 # =============================================================================
 elif halaman.startswith("3."):
-    header("Step 3", "K-Means", "Find the best scenario and number of clusters.")
+    header("Step 3", "K-Means")
 
     k_min, k_max = st.sidebar.slider("k range", 2, 12, (2, 10))
     hasil = kmeans_grid(scenarios, k_min, k_max)
@@ -875,7 +818,7 @@ elif halaman.startswith("3."):
 # 4. HIERARCHICAL
 # =============================================================================
 elif halaman.startswith("4."):
-    header("Step 4", "Hierarchical", "Ward linkage on Income and Spending.")
+    header("Step 4", "Hierarchical")
 
     p = st.sidebar.slider("Dendrogram leaves", 5, 40, 20)
     garis = st.sidebar.slider("Cut-off distance", 1.0, 20.0, 7.0, .5)
@@ -903,7 +846,7 @@ elif halaman.startswith("4."):
 # 5. DBSCAN
 # =============================================================================
 elif halaman.startswith("5."):
-    header("Step 5", "DBSCAN", "Density-based clusters. Outliers become noise.")
+    header("Step 5", "DBSCAN")
 
     stitle("k-distance")
     ms_list = st.multiselect("min_samples", list(range(3, 11)), [4, 5, 7])
@@ -963,7 +906,7 @@ elif halaman.startswith("5."):
 # 6. MODEL COMPARISON
 # =============================================================================
 else:
-    header("Step 6", "Model Comparison", "Same data (S4), three algorithms.")
+    header("Step 6", "Model Comparison")
 
     k = st.sidebar.slider("k (K-Means & Hierarchical)", 2, 10, 5)
     eps = st.sidebar.slider("eps (DBSCAN)", 0.1, 1.0, 0.3, 0.05)
