@@ -1,7 +1,6 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-import matplotlib.colors as mc
 import seaborn as sns
 import streamlit as st
 
@@ -17,276 +16,234 @@ from sklearn.metrics import (
 )
 
 # =============================================================================
-# PAGE CONFIGURATION
+# PAGE CONFIG
 # =============================================================================
 st.set_page_config(
     page_title="Mall Customer Segmentation",
     page_icon="📊",
-    layout="wide"
+    layout="wide",
 )
 
 # =============================================================================
-# COLOR PALETTE
+# ONE COLOR PALETTE FOR EVERYTHING
 # =============================================================================
-BG_COLOR = "#FFFFFF"
-NAVY = "#172B4D"
-SIDEBAR_COLOR = "#FAFAF9"
-PRIMARY = "#1769AA"
-SECONDARY = "#64748B"
-TEXT_COLOR = "#202733"
-MUTED = "#667085"
-GRID_COLOR = "#E9EEF4"
+INK = "#1D1D1F"
+MUTED = "#6E6E73"
+LINE = "#E9ECF1"
+ACCENT = "#0071E3"
+
+BLUE = "#0071E3"
+ORANGE = "#FF8A00"
+GREEN = "#22A861"
+PURPLE = "#8E5CF0"
+RED = "#F0475B"
+TEAL = "#14B8C4"
+AMBER = "#D9A400"
+INDIGO = "#4B4FC9"
+GRAY = "#8A8F98"
+
+# Cluster colors: high contrast between neighbors.
+CLUSTER_PALETTE = [BLUE, ORANGE, GREEN, PURPLE, RED, TEAL, AMBER, INDIGO, GRAY]
 
 FITUR = ["Age", "Income", "Spending"]
-
-# Feature colors: restrained and clearly distinguishable.
-C_FITUR = {
-    "Age": "#2878B5",
-    "Income": "#D18A45",
-    "Spending": "#258A78"
-}
-
-# Keep cluster identities distinct and consistent in every chart.
-CLUSTER_PALETTE = [
-    "#2878B5",  # Blue
-    "#D18A45",  # Amber
-    "#258A78",  # Teal green
-    "#8064A8",  # Purple
-    "#C65F68",  # Rose red
-    "#A58A35",  # Gold
-    "#398FA8",  # Cyan blue
-    "#9A7059",  # Warm brown
-    "#64748B"   # Slate
-]
-
-GENDER_PALETTE = {
-    "Female": "#B96C91",
-    "Male": "#2878B5"
-}
-
-SCENARIO_PALETTE = {
-    "S1": "#2878B5",
-    "S2": "#D18A45",
-    "S3": "#258A78",
-    "S4": "#8064A8"
-}
-
-MODEL_PALETTE = {
-    "K-Means": "#2878B5",
-    "Hierarchical": "#258A78",
-    "DBSCAN": "#D18A45"
-}
+C_FITUR = {"Age": PURPLE, "Income": ORANGE, "Spending": GREEN}
+GENDER_PALETTE = {"Female": RED, "Male": BLUE}
+SCENARIO_PALETTE = {"S1": BLUE, "S2": ORANGE, "S3": GREEN, "S4": PURPLE}
+MODEL_PALETTE = {"K-Means": BLUE, "Hierarchical": GREEN, "DBSCAN": ORANGE}
 
 # =============================================================================
-# GLOBAL PLOT STYLE
+# PLOT STYLE
 # =============================================================================
 sns.set_theme(
     style="whitegrid",
     rc={
         "figure.facecolor": "#FFFFFF",
         "axes.facecolor": "#FFFFFF",
-        "axes.edgecolor": "#D9DDE2",
-        "axes.labelcolor": TEXT_COLOR,
-        "axes.titlecolor": NAVY,
+        "axes.edgecolor": "#E3E6EB",
+        "axes.labelcolor": MUTED,
+        "axes.titlecolor": INK,
         "xtick.color": MUTED,
         "ytick.color": MUTED,
-        "grid.color": GRID_COLOR,
-        "grid.alpha": 0.8,
-        "grid.linewidth": 0.55,
-        "text.color": TEXT_COLOR,
+        "grid.color": "#EEF0F3",
+        "grid.linewidth": 0.7,
+        "text.color": INK,
         "font.family": "sans-serif",
-        "font.size": 9
+        "font.size": 9.5,
+    },
+)
+plt.rcParams.update(
+    {
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.titleweight": "bold",
+        "axes.titlesize": 11,
+        "axes.titlelocation": "left",
+        "axes.labelsize": 9,
+        "legend.frameon": False,
     }
 )
 
-plt.rcParams["axes.spines.top"] = False
-plt.rcParams["axes.spines.right"] = False
-plt.rcParams["axes.titleweight"] = "semibold"
-plt.rcParams["axes.titlesize"] = 10
-plt.rcParams["axes.labelsize"] = 8.5
-plt.rcParams["xtick.labelsize"] = 8
-plt.rcParams["ytick.labelsize"] = 8
-plt.rcParams["legend.frameon"] = False
-
 # =============================================================================
-# WEBSITE STYLING
+# WEBSITE STYLE
 # =============================================================================
 st.markdown(
     """
-    <style>
-    :root {
-        --ink: #202733;
-        --muted: #667085;
-        --line: #E8EDF3;
-        --blue: #1769AA;
-        --soft-blue: #F3F8FD;
-    }
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-    .stApp {
-        background: linear-gradient(115deg, #FFFFFF 0%, #FFFFFF 72%, #F7FAFE 100%);
-        color: var(--ink);
-    }
+html, body, .stApp, [class*="css"] {
+    font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+    color: #1D1D1F;
+}
+.stApp {
+    background:
+        radial-gradient(900px 420px at 90% -8%, #E6F0FC 0%, rgba(255,255,255,0) 65%),
+        #F7F8FA;
+}
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stMainBlockContainer"] {
+    max-width: 1100px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+[data-testid="stSidebar"] {
+    background: #FFFFFF;
+    border-right: 1px solid #E9ECF1;
+}
 
-    [data-testid="stHeader"] { background: rgba(255,255,255,0.96); }
+/* ---- Typography ---- */
+.eyebrow {
+    color: #0071E3; font-size: .78rem; font-weight: 700;
+    letter-spacing: .09em; text-transform: uppercase; margin-bottom: .2rem;
+}
+.ptitle {
+    font-size: 2.6rem; font-weight: 800; letter-spacing: -0.045em;
+    line-height: 1.05; margin: 0 0 .5rem 0; color: #1D1D1F;
+}
+.psub { color: #6E6E73; font-size: 1.05rem; margin-bottom: 1.4rem; }
+.stitle {
+    font-size: 1.3rem; font-weight: 700; letter-spacing: -0.025em;
+    margin: 2.2rem 0 .7rem 0; color: #1D1D1F;
+}
 
-    [data-testid="stMainBlockContainer"] {
-        max-width: 1160px;
-        padding-top: 1.7rem;
-        padding-bottom: 2.5rem;
-    }
+/* ---- Cards ---- */
+.card, .kpi, .chip, .pc, .scn {
+    background: #FFFFFF;
+    border: 1px solid #E9ECF1;
+    border-radius: 20px;
+    box-shadow: 0 6px 24px rgba(16,24,40,.05);
+}
+.kpi { padding: 16px 18px; margin-bottom: 10px; }
+.kpi .v { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.kpi .l { font-size: .82rem; color: #6E6E73; margin-top: 2px; }
+.kpi .bar { width: 28px; height: 4px; border-radius: 4px; margin-bottom: 10px; }
 
-    [data-testid="stSidebar"] {
-        background: #FBFCFE;
-        border-right: 1px solid var(--line);
-    }
-    [data-testid="stSidebar"] * { color: var(--ink); }
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
-        color: var(--muted);
-    }
-    [data-testid="stSidebar"] [data-baseweb="radio"] label {
-        font-size: 0.92rem;
-    }
+.chip { padding: 14px 16px; border-top: 4px solid var(--c); margin-bottom: 10px; }
+.chip .k { font-size: .7rem; font-weight: 700; letter-spacing: .08em;
+           text-transform: uppercase; color: #6E6E73; }
+.chip .t { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0 2px; }
+.chip .s { font-size: .85rem; color: #6E6E73; }
 
-    h1, h2, h3, h4 {
-        color: var(--ink) !important;
-        letter-spacing: -0.035em;
-        font-weight: 650 !important;
-    }
-    h1 { font-size: 2.05rem !important; }
-    h2 { font-size: 1.35rem !important; margin-top: 1.7rem !important; }
-    h3 { font-size: 1.08rem !important; }
-    h4 { font-size: 0.98rem !important; }
+.pc { padding: 18px 20px; border-top: 4px solid var(--c); margin-bottom: 14px; }
+.pc .n { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
+.pc .m { font-size: .8rem; color: #6E6E73; margin-top: 2px; }
+.pc .st { display: flex; gap: 22px; margin: 14px 0 12px; }
+.pc .st b { display: block; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; color: var(--c); line-height: 1.1; }
+.pc .st span { font-size: .75rem; color: #6E6E73; }
+.pc .d { font-size: .92rem; font-weight: 500; }
+.pc .tp { font-size: .88rem; color: #6E6E73; margin-top: 4px; }
 
-    [data-testid="stMetric"] {
-        background: #FFFFFF;
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        padding: 0.9rem 1rem;
-        box-shadow: 0 5px 18px rgba(31, 55, 82, 0.035);
-    }
-    [data-testid="stMetricLabel"] { color: var(--muted) !important; }
-    [data-testid="stMetricValue"] {
-        color: var(--ink) !important;
-        font-size: 1.55rem;
-        font-weight: 650;
-    }
+.scn { padding: 16px 18px; border-top: 4px solid var(--c); min-height: 150px; }
+.scn .k { font-size: .75rem; font-weight: 700; color: var(--c); letter-spacing: .08em; }
+.scn .t { font-size: 1.15rem; font-weight: 800; margin: 4px 0 6px; letter-spacing: -0.02em; }
+.scn .s { font-size: .85rem; color: #6E6E73; }
+.scn .v { font-size: 1.5rem; font-weight: 800; margin-top: 10px; }
 
-    .kpi {
-        background: #FFFFFF;
-        border: 1px solid var(--line);
-        border-radius: 13px;
-        padding: 12px 14px;
-        margin: 2px 0 10px;
-        box-shadow: 0 4px 16px rgba(31, 55, 82, 0.035);
-    }
-    .kpi .v {
-        font-size: 1.45rem;
-        font-weight: 700;
-        line-height: 1.3;
-        color: var(--ink);
-    }
-    .kpi .l { font-size: 0.8rem; color: var(--muted); }
+.take {
+    background: #EAF3FE; border-left: 4px solid #0071E3; color: #0B3B73;
+    border-radius: 14px; padding: 12px 16px; margin: 12px 0 4px; font-size: .97rem;
+}
+.take b { font-weight: 800; color: #0058B3; }
 
-    .scn {
-        background: #FFFFFF;
-        border: 1px solid var(--line);
-        border-top: 3px solid var(--scenario-color, var(--blue));
-        border-radius: 12px;
-        padding: 13px 14px;
-        color: var(--ink);
-        min-height: 135px;
-        box-shadow: 0 4px 16px rgba(31, 55, 82, 0.035);
-    }
-    .scn h4 { color: var(--ink) !important; margin: 0 0 8px 0; }
+/* ---- Charts as cards ---- */
+[data-testid="stImage"] img {
+    background: #FFFFFF; border: 1px solid #E9ECF1; border-radius: 18px;
+    box-shadow: 0 6px 24px rgba(16,24,40,.05); padding: 10px;
+}
 
-    div[data-testid="stExpander"] {
-        border: 1px solid var(--line);
-        border-radius: 10px;
-    }
-    div[data-testid="stAlert"] {
-        border-radius: 10px;
-        border: 1px solid var(--line);
-    }
-    hr { border-color: var(--line); }
-    [data-testid="stDataFrame"] { border: 1px solid var(--line); border-radius: 10px; }
-
-    .stButton > button, .stDownloadButton > button {
-        border-radius: 999px;
-        border: 1px solid #B8D2E8;
-        color: var(--blue);
-        background: #FFFFFF;
-    }
-    .stButton > button[kind="primary"] {
-        background: var(--blue);
-        border-color: var(--blue);
-        color: #FFFFFF;
-    }
-    .block-container { gap: 1.1rem; }
-    </style>
-    """,
+/* ---- Buttons ---- */
+.stButton > button, .stDownloadButton > button {
+    border-radius: 999px; border: 1px solid #B8D2F2; color: #0071E3;
+    background: #FFFFFF; font-weight: 600;
+}
+.stDownloadButton > button:hover { border-color: #0071E3; }
+</style>
+""",
     unsafe_allow_html=True,
 )
 
 
-def kpi(col, icon, label, value, color):
-    """Display a simple text-first KPI, without decorative card styling."""
+# =============================================================================
+# UI HELPERS
+# =============================================================================
+def header(step, title, sub=None):
+    html = f'<div class="eyebrow">{step}</div><div class="ptitle">{title}</div>'
+    if sub:
+        html += f'<div class="psub">{sub}</div>'
+    st.markdown(html, unsafe_allow_html=True)
+
+
+def stitle(text):
+    st.markdown(f'<div class="stitle">{text}</div>', unsafe_allow_html=True)
+
+
+def takeaway(text):
+    st.markdown(f'<div class="take">{text}</div>', unsafe_allow_html=True)
+
+
+def kpi(col, label, value, color=ACCENT):
     col.markdown(
-        f'<div class="kpi">'
-        f'<div class="v">{value}</div>'
-        f'<div class="l">{label}</div></div>',
+        f'<div class="kpi"><div class="bar" style="background:{color}"></div>'
+        f'<div class="v">{value}</div><div class="l">{label}</div></div>',
         unsafe_allow_html=True,
     )
 
 
+def chip(col, key, title, sub, color):
+    col.markdown(
+        f'<div class="chip" style="--c:{color}"><div class="k">{key}</div>'
+        f'<div class="t">{title}</div><div class="s">{sub}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def show(fig):
+    st.pyplot(fig, use_container_width=True)
+    plt.close(fig)
+
+
 # =============================================================================
-# PERSONA / CLUSTER INTERPRETATION
+# PERSONA
 # =============================================================================
 PERSONA = {
-    ("High", "High"): (
-        "VIP Shopper", "", CLUSTER_PALETTE[0],
-        "Customers with high income and high spending activity. This is the most profitable segment for the mall.",
-        "Offer premium loyalty programs, early access to new products, and personalized shopping services."
-    ),
-    ("High", "Mid"): (
-        "Affluent Moderate", "", CLUSTER_PALETTE[1],
-        "Customers with high income but moderate spending. There is still room to increase their spending.",
-        "Offer product bundles and high-value products to encourage more spending."
-    ),
-    ("High", "Low"): (
-        "Careful Saver", "", CLUSTER_PALETTE[2],
-        "Customers with high income but low spending. They represent significant untapped potential.",
-        "Use exclusive campaigns, premium experiences, and personalized recommendations to encourage spending."
-    ),
-    ("Mid", "High"): (
-        "Trendy Spender", "", CLUSTER_PALETTE[3],
-        "Customers with moderate income but high spending activity.",
-        "Offer seasonal promotions, 0% installment plans, and cashback programs to maintain loyalty."
-    ),
-    ("Mid", "Mid"): (
-        "Everyday Shopper", "", CLUSTER_PALETTE[4],
-        "Customers with moderate income and spending levels. This segment is usually the largest group.",
-        "Provide regular promotions, reward points, and family programs to increase visit frequency."
-    ),
-    ("Mid", "Low"): (
-        "Selective Buyer", "", CLUSTER_PALETTE[5],
-        "Customers with moderate income but low spending who tend to shop only for specific needs.",
-        "Offer targeted vouchers and relevant product recommendations."
-    ),
-    ("Low", "High"): (
-        "Enthusiastic Shopper", "", CLUSTER_PALETTE[6],
-        "Customers with low income but high spending. They are often younger and more impulsive shoppers.",
-        "Offer affordable discount tiers, flash sales, and community promotions. Encourage responsible spending."
-    ),
-    ("Low", "Mid"): (
-        "Budget Regular", "", CLUSTER_PALETTE[7],
-        "Customers with low income and moderate spending who are generally price-sensitive.",
-        "Offer budget-friendly packages and price promotions for everyday needs."
-    ),
-    ("Low", "Low"): (
-        "Frugal Shopper", "", CLUSTER_PALETTE[8],
-        "Customers with both low income and low spending. They are very careful with their money.",
-        "Offer small-value vouchers, free coupons, and clearance promotions."
-    ),
+    ("High", "High"): ("VIP Shopper", "High income, high spending. Most valuable.",
+                       "Premium loyalty and early access."),
+    ("High", "Mid"): ("Affluent Moderate", "High income, moderate spending.",
+                      "Bundles and high-value offers."),
+    ("High", "Low"): ("Careful Saver", "High income, low spending. Untapped.",
+                      "Exclusive, personalized campaigns."),
+    ("Mid", "High"): ("Trendy Spender", "Moderate income, high spending.",
+                      "Seasonal promos and cashback."),
+    ("Mid", "Mid"): ("Everyday Shopper", "Moderate income and spending.",
+                     "Regular promos and reward points."),
+    ("Mid", "Low"): ("Selective Buyer", "Moderate income, low spending.",
+                     "Targeted vouchers."),
+    ("Low", "High"): ("Enthusiastic Shopper", "Low income, high spending.",
+                      "Affordable deals and flash sales."),
+    ("Low", "Mid"): ("Budget Regular", "Low income, moderate spending.",
+                     "Budget bundles."),
+    ("Low", "Low"): ("Frugal Shopper", "Low income, low spending.",
+                     "Small vouchers and clearance deals."),
 }
 
 
@@ -298,66 +255,27 @@ def level_spend(x):
     return "Low" if x < 40 else ("Mid" if x < 60 else "High")
 
 
-def shade(color, f):
-    return mc.to_hex(np.clip(np.array(mc.to_rgb(color)) * f, 0, 1))
-
-
-def usia_text(a):
-    return "young adults" if a < 30 else ("adults" if a < 45 else "middle-aged adults")
-
-
 def build_info(df, col):
-    """Generate names, icons, colors, and descriptions for each cluster."""
-    info, used = {}, {}
-    cluster_ids = sorted(df[col].unique())
-
-    for rank, cid in enumerate(cluster_ids):
+    """Name, color, and short description for each cluster."""
+    info, used, idx = {}, {}, 0
+    for cid in sorted(df[col].unique()):
         sub = df[df[col] == cid]
-        n = len(sub)
+        age, inc, sp = sub["Age"].mean(), sub["Income"].mean(), sub["Spending"].mean()
 
         if cid == -1:
-            info[cid] = dict(
-                name="Noise / Outlier",
-                icon="⚠️",
-                color="#64748B",
-                n=n,
-                age=sub["Age"].mean(),
-                inc=sub["Income"].mean(),
-                sp=sub["Spending"].mean(),
-                desc="Customers who do not belong to any dense cluster and have unique or scattered behavior.",
-                tip="Review this group separately, as they may represent special or niche customers.",
-                noise=True
-            )
+            info[cid] = dict(name="Noise / Outlier", color=GRAY, n=len(sub), age=age,
+                             inc=inc, sp=sp, desc="Not part of any dense group.",
+                             tip="Review separately.")
             continue
 
-        age = sub["Age"].mean()
-        inc = sub["Income"].mean()
-        sp = sub["Spending"].mean()
-
-        name, icon, _, desc, tip = PERSONA[
-            (level_income(inc), level_spend(sp))
-        ]
-
+        name, desc, tip = PERSONA[(level_income(inc), level_spend(sp))]
         used[name] = used.get(name, 0) + 1
         if used[name] > 1:
             name = f"{name} #{used[name]}"
 
-        # Cluster colors are assigned consistently by cluster ID order.
-        color = CLUSTER_PALETTE[rank % len(CLUSTER_PALETTE)]
-
-        info[cid] = dict(
-            name=name,
-            icon=icon,
-            color=color,
-            n=n,
-            age=age,
-            inc=inc,
-            sp=sp,
-            desc=f"{desc} The average customer age is {age:.0f} years ({usia_text(age)}).",
-            tip=tip,
-            noise=False
-        )
-
+        info[cid] = dict(name=name, color=CLUSTER_PALETTE[idx % len(CLUSTER_PALETTE)],
+                         n=len(sub), age=age, inc=inc, sp=sp, desc=desc, tip=tip)
+        idx += 1
     return info
 
 
@@ -371,508 +289,234 @@ def label(cid, info):
 @st.cache_data
 def load_data(file):
     df = pd.read_csv(file)
+    df = df.rename(columns={"Annual Income (k$)": "Income", "Spending Score (1-100)": "Spending"})
 
-    df = df.rename(
-        columns={
-            "Annual Income (k$)": "Income",
-            "Spending Score (1-100)": "Spending"
-        }
-    )
+    missing = [c for c in ["Age", "Income", "Spending", "Gender"] if c not in df.columns]
+    if missing:
+        raise ValueError("The CSV file is missing required columns: " + ", ".join(missing))
 
-    required_columns = ["Age", "Income", "Spending", "Gender"]
-    missing_columns = [col for col in required_columns if col not in df.columns]
-
-    if missing_columns:
-        raise ValueError(
-            "The CSV file is missing required columns: "
-            + ", ".join(missing_columns)
-        )
-
-    df["Age_group"] = pd.cut(
-        df["Age"],
-        bins=[17, 25, 35, 50, 100],
-        labels=["18-25", "26-35", "36-50", ">50"]
-    )
-
-    df["Income_group"] = pd.cut(
-        df["Income"],
-        bins=[0, 40, 70, 200],
-        labels=["Low", "Mid", "High"]
-    )
-
-    df["Spending_group"] = pd.cut(
-        df["Spending"],
-        bins=[0, 40, 60, 100],
-        labels=["Low", "Mid", "High"]
-    )
-
+    df["Age_group"] = pd.cut(df["Age"], bins=[17, 25, 35, 50, 100], labels=["18-25", "26-35", "36-50", ">50"])
+    df["Income_group"] = pd.cut(df["Income"], bins=[0, 40, 70, 200], labels=["Low", "Mid", "High"])
+    df["Spending_group"] = pd.cut(df["Spending"], bins=[0, 40, 60, 100], labels=["Low", "Mid", "High"])
     return df
 
 
 @st.cache_data
 def build_scenarios(df):
-    X1 = pd.DataFrame(
-        StandardScaler().fit_transform(df[FITUR]),
-        columns=FITUR,
-        index=df.index
-    )
+    X1 = pd.DataFrame(StandardScaler().fit_transform(df[FITUR]), columns=FITUR, index=df.index)
 
     X2 = df[FITUR + ["Gender"]].copy()
     X2["Gender"] = X2["Gender"].map({"Female": 0, "Male": 1})
+    X2 = pd.DataFrame(StandardScaler().fit_transform(X2), columns=X2.columns, index=df.index)
 
-    X2 = pd.DataFrame(
-        StandardScaler().fit_transform(X2),
-        columns=X2.columns,
-        index=df.index
-    )
+    X3 = pd.get_dummies(df[["Age_group", "Income_group", "Spending_group", "Gender"]], dtype=int)
 
-    X3 = pd.get_dummies(
-        df[["Age_group", "Income_group", "Spending_group", "Gender"]],
-        dtype=int
-    )
-
-    X4 = pd.DataFrame(
-        StandardScaler().fit_transform(df[["Income", "Spending"]]),
-        columns=["Income", "Spending"],
-        index=df.index
-    )
-
+    X4 = pd.DataFrame(StandardScaler().fit_transform(df[["Income", "Spending"]]),
+                      columns=["Income", "Spending"], index=df.index)
     return {"S1": X1, "S2": X2, "S3": X3, "S4": X4}
 
 
 @st.cache_data
 def kmeans_grid(_scenarios, k_min, k_max):
     rows = []
-
     for nama, X in _scenarios.items():
         for k in range(k_min, k_max + 1):
-            m = KMeans(
-                n_clusters=k,
-                n_init=10,
-                random_state=42
-            )
-
+            m = KMeans(n_clusters=k, n_init=10, random_state=42)
             lab = m.fit_predict(X)
-
-            rows.append(
-                dict(
-                    Skenario=nama,
-                    k=k,
-                    Inertia=m.inertia_,
-                    Silhouette=silhouette_score(X, lab),
-                    DBI=davies_bouldin_score(X, lab),
-                    CH=calinski_harabasz_score(X, lab)
-                )
-            )
-
+            rows.append(dict(Skenario=nama, k=k, Inertia=m.inertia_,
+                             Silhouette=silhouette_score(X, lab),
+                             DBI=davies_bouldin_score(X, lab),
+                             CH=calinski_harabasz_score(X, lab)))
     return pd.DataFrame(rows)
 
 
 @st.cache_data
 def dbscan_grid(_X):
     rows = []
-
     for eps in np.round(np.arange(0.2, 0.8, 0.05), 2):
         for ms in range(3, 9):
-            lab = DBSCAN(
-                eps=eps,
-                min_samples=ms
-            ).fit_predict(_X)
-
+            lab = DBSCAN(eps=eps, min_samples=ms).fit_predict(_X)
             mask = lab != -1
-
-            if len(set(lab[mask])) >= 2 and mask.sum() > 50:
-                s = silhouette_score(_X[mask], lab[mask])
-            else:
-                s = np.nan
-
-            rows.append(
-                dict(
-                    eps=eps,
-                    min_samples=ms,
-                    Silhouette=s
-                )
-            )
-
+            s = silhouette_score(_X[mask], lab[mask]) if (len(set(lab[mask])) >= 2 and mask.sum() > 50) else np.nan
+            rows.append(dict(eps=eps, min_samples=ms, Silhouette=s))
     return pd.DataFrame(rows)
 
 
 def metrik(X, lab):
-    return dict(
-        Silhouette=silhouette_score(X, lab),
-        DBI=davies_bouldin_score(X, lab),
-        CH=calinski_harabasz_score(X, lab)
-    )
+    return dict(Silhouette=silhouette_score(X, lab),
+                DBI=davies_bouldin_score(X, lab),
+                CH=calinski_harabasz_score(X, lab))
 
 
 # =============================================================================
-# VISUALIZATION HELPERS
+# CHART HELPERS
 # =============================================================================
 def draw_scatter(ax, df, col, info, centroid=False, legend=True):
     for cid in sorted(df[col].unique()):
         sub = df[df[col] == cid]
-
-        ax.scatter(
-            sub["Income"],
-            sub["Spending"],
-            s=25 if cid != -1 else 20,
-            c=info[cid]["color"],
-            marker="o" if cid != -1 else "x",
-            alpha=0.78,
-            edgecolor="white" if cid != -1 else info[cid]["color"],
-            linewidth=0.35,
-            label=label(cid, info)
-        )
-
-        if centroid and cid != -1:
-            ax.scatter(
-                sub["Income"].mean(),
-                sub["Spending"].mean(),
-                c=NAVY,
-                marker="X",
-                s=95,
-                edgecolor="white",
-                linewidth=1,
-                zorder=5
-            )
-
+        noise = cid == -1
+        ax.scatter(sub["Income"], sub["Spending"], s=22 if noise else 36,
+                   c=info[cid]["color"], marker="x" if noise else "o", alpha=.9,
+                   edgecolor=info[cid]["color"] if noise else "white", linewidth=.5,
+                   label=label(cid, info))
+        if centroid and not noise:
+            ax.scatter(sub["Income"].mean(), sub["Spending"].mean(), c=INK, marker="X",
+                       s=120, edgecolor="white", linewidth=1.2, zorder=5)
     ax.set_xlabel("Annual Income (k$)")
     ax.set_ylabel("Spending Score")
-
     if legend:
-        ax.legend(
-            fontsize=8,
-            loc="upper left",
-            bbox_to_anchor=(1.01, 1),
-            frameon=False
-        )
-
-
-def cluster_report(df, col, centroid=False):
-    """Complete report: segment map, composition, persona cards, profiles, gender, age, and insights."""
-    info = build_info(df, col)
-    ids = sorted(info)
-    total = len(df)
-
-    # -------------------------------------------------------------------------
-    # Segment map and customer composition
-    # -------------------------------------------------------------------------
-    c1, c2 = st.columns([3, 2])
-
-    with c1:
-        st.markdown("#### Customer Segment Map")
-        fig, ax = plt.subplots(figsize=(6.00, 4.00))
-        draw_scatter(ax, df, col, info, centroid)
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
-
-    with c2:
-        st.markdown("#### Customer Composition")
-        fig, ax = plt.subplots(figsize=(4.00, 4.00))
-
-        ax.pie(
-            [info[i]["n"] for i in ids],
-            colors=[info[i]["color"] for i in ids],
-            labels=[f"C{i}" for i in ids],
-            autopct="%1.0f%%",
-            pctdistance=0.78,
-            wedgeprops=dict(width=0.45, edgecolor="white"),
-            textprops=dict(fontsize=9, color=TEXT_COLOR)
-        )
-
-        ax.text(
-            0, 0,
-            f"{total}\ncustomers",
-            ha="center",
-            va="center",
-            fontsize=12,
-            weight="bold",
-            color=NAVY
-        )
-
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
-
-    # -------------------------------------------------------------------------
-    # Persona cards
-    # -------------------------------------------------------------------------
-    st.markdown("#### Who Are the Customers in Each Cluster?")
-
-    cols = st.columns(2)
-
-    for n_, i in enumerate(ids):
-        d = info[i]
-        pct = d["n"] / total * 100
-
-        cols[n_ % 2].markdown(
-            f"""
-            <div style="
-                border-left:2px solid {d['color']};
-                background:#FFFFFF;
-                border-top:0;
-                border-right:0;
-                border-bottom:1px solid #E7E9EC;
-                padding:10px 12px;
-                border-radius:0;
-                margin-bottom:8px;
-                color:#293B4D;
-            ">
-                <div style="font-size:1rem;font-weight:600;color:#252B33">
-                    {d['name']}
-                </div>
-                <div style="font-size:.8rem;color:#718096;margin-top:3px">
-                    Cluster {i} · {d['n']} customers ({pct:.0f}%)
-                </div>
-                <div style="margin:10px 0;color:#40566D">
-                    Age <b>{d['age']:.0f}</b> yrs
-                    &nbsp;|&nbsp;
-                    Income <b>${d['inc']:.0f}k</b>
-                    &nbsp;|&nbsp;
-                    Spending <b>{d['sp']:.0f}</b>
-                </div>
-                <div>{d['desc']}</div>
-                <div style="margin-top:8px">
-                    <b>Strategy:</b> {d['tip']}
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-    # -------------------------------------------------------------------------
-    # Cluster profile comparison
-    # -------------------------------------------------------------------------
-    valid = [i for i in ids if i != -1]
-
-    if valid:
-        st.markdown("#### Comparison of Cluster Profiles")
-
-        fig, axes = plt.subplots(
-            1, 3,
-            figsize=(12, 2.8 + 0.18 * len(valid))
-        )
-
-        for ax, f, t in zip(
-            axes,
-            FITUR,
-            ["Average Age", "Average Income (k$)", "Average Spending"]
-        ):
-            vals = [
-                df[df[col] == i][f].mean()
-                for i in valid
-            ]
-
-            bars = ax.barh(
-                [f"C{i}" for i in valid],
-                vals,
-                color=[info[i]["color"] for i in valid]
-            )
-
-            ax.bar_label(bars, fmt="%.0f", padding=3)
-            ax.set_title(t)
-            ax.invert_yaxis()
-            ax.set_xlim(0, max(vals) * 1.18 if max(vals) > 0 else 1)
-
-        plt.tight_layout()
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
-
-        # ---------------------------------------------------------------------
-        # Gender and age distributions
-        # ---------------------------------------------------------------------
-        g1, g2 = st.columns(2)
-
-        with g1:
-            st.markdown("#### Gender Composition")
-
-            fig, ax = plt.subplots(
-                figsize=(4.8, 2.5 + 0.15 * len(valid))
-            )
-
-            share = (
-                df[df[col].isin(valid)]
-                .groupby(col)["Gender"]
-                .value_counts(normalize=True)
-                .unstack()
-                .fillna(0) * 100
-            )
-
-            female_share = share["Female"] if "Female" in share.columns else pd.Series(0, index=share.index)
-            male_share = share["Male"] if "Male" in share.columns else pd.Series(0, index=share.index)
-
-            ax.barh(
-                [f"C{i}" for i in share.index],
-                female_share,
-                color=GENDER_PALETTE["Female"],
-                label="Female"
-            )
-
-            ax.barh(
-                [f"C{i}" for i in share.index],
-                male_share,
-                left=female_share,
-                color=GENDER_PALETTE["Male"],
-                label="Male"
-            )
-
-            ax.set_xlim(0, 100)
-            ax.set_xlabel("%")
-            ax.invert_yaxis()
-            ax.legend(
-                ncol=2,
-                fontsize=8,
-                loc="lower center",
-                bbox_to_anchor=(0.5, 1)
-            )
-
-            st.pyplot(fig, use_container_width=True)
-            plt.close(fig)
-
-        with g2:
-            st.markdown("#### Age Distribution")
-
-            fig, ax = plt.subplots(
-                figsize=(4.8, 2.5 + 0.15 * len(valid))
-            )
-
-            data = [
-                df[df[col] == i]["Age"].dropna()
-                for i in valid
-            ]
-
-            bp = ax.boxplot(
-                data,
-                vert=False,
-                patch_artist=True,
-                tick_labels=[f"C{i}" for i in valid],
-                medianprops=dict(color=NAVY, linewidth=1.8),
-                whiskerprops=dict(color="#718096"),
-                capprops=dict(color="#718096"),
-                flierprops=dict(
-                    marker="o",
-                    markerfacecolor="#A0AEC0",
-                    markersize=3,
-                    markeredgecolor="none"
-                )
-            )
-
-            for patch, i in zip(bp["boxes"], valid):
-                patch.set_facecolor(info[i]["color"])
-                patch.set_alpha(0.85)
-
-            ax.set_xlabel("Age")
-            ax.invert_yaxis()
-
-            st.pyplot(fig, use_container_width=True)
-            plt.close(fig)
-
-        # ---------------------------------------------------------------------
-        # Automatic insights
-        # ---------------------------------------------------------------------
-        st.markdown("#### Key Insights")
-
-        big = max(valid, key=lambda i: info[i]["n"])
-        top = max(valid, key=lambda i: info[i]["sp"])
-
-        zi = lambda k: (
-            info[k]["inc"] -
-            np.mean([info[j]["inc"] for j in valid])
-        ) / (
-            np.std([info[j]["inc"] for j in valid]) + 1e-9
-        )
-
-        zs = lambda k: (
-            info[k]["sp"] -
-            np.mean([info[j]["sp"] for j in valid])
-        ) / (
-            np.std([info[j]["sp"] for j in valid]) + 1e-9
-        )
-
-        gap = max(valid, key=lambda k: zi(k) - zs(k))
-        young = min(valid, key=lambda i: info[i]["age"])
-
-        st.success(
-            f"**Largest Segment:** {info[big]['name']} (Cluster {big}) "
-            f"with {info[big]['n']} customers ({info[big]['n'] / total:.0%})."
-        )
-
-        st.info(
-            f"**Highest Spending:** {info[top]['name']} (Cluster {top}), "
-            f"with an average spending score of {info[top]['sp']:.0f}."
-        )
-
-        if zi(gap) - zs(gap) > 1:
-            st.warning(
-                f"**Untapped Potential:** {info[gap]['name']} (Cluster {gap}) "
-                f"has an income of ${info[gap]['inc']:.0f}k but a spending "
-                f"score of only {info[gap]['sp']:.0f}. "
-                "This segment is worth targeting with marketing campaigns."
-            )
-
-        st.info(
-            f"**Youngest Segment:** {info[young]['name']} "
-            f"(average age of {info[young]['age']:.0f} years)."
-        )
-
-    if -1 in info:
-        st.warning(
-            f"{info[-1]['n']} customers "
-            f"({info[-1]['n'] / total:.0%}) were classified as noise by DBSCAN."
-        )
-
-    return info
+        ax.legend(fontsize=8.5, loc="upper left", bbox_to_anchor=(1.01, 1))
 
 
 def metric_row(m):
     a, b, c = st.columns(3)
+    kpi(a, "Silhouette · higher is better", f"{m['Silhouette']:.3f}", BLUE)
+    kpi(b, "Davies-Bouldin · lower is better", f"{m['DBI']:.3f}", ORANGE)
+    kpi(c, "Calinski-Harabasz · higher is better", f"{m['CH']:.0f}", GREEN)
 
-    kpi(
-        a, "", "Silhouette (higher is better)",
-        f"{m['Silhouette']:.3f}", PRIMARY
-    )
 
-    kpi(
-        b, "", "Davies-Bouldin (lower is better)",
-        f"{m['DBI']:.3f}", "#E18A45"
-    )
+def cluster_report(df, col, centroid=False):
+    info = build_info(df, col)
+    ids = sorted(info)
+    valid = [i for i in ids if i != -1]
+    total = len(df)
 
-    kpi(
-        c, "", "Calinski-Harabasz (higher is better)",
-        f"{m['CH']:.0f}", "#399B78"
-    )
+    # ---- Map + composition ----
+    stitle("Segments")
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        fig, ax = plt.subplots(figsize=(6.4, 4.1))
+        draw_scatter(ax, df, col, info, centroid)
+        ax.set_title("Income vs Spending")
+        show(fig)
+    with c2:
+        fig, ax = plt.subplots(figsize=(4.2, 4.1))
+        ax.pie([info[i]["n"] for i in ids], colors=[info[i]["color"] for i in ids],
+               labels=[f"C{i}" for i in ids], autopct="%1.0f%%", pctdistance=.78,
+               wedgeprops=dict(width=.42, edgecolor="white", linewidth=2),
+               textprops=dict(fontsize=9, color=INK, weight="bold"))
+        ax.text(0, 0, f"{total}", ha="center", va="center", fontsize=24, weight="bold", color=INK)
+        ax.text(0, -.2, "customers", ha="center", va="center", fontsize=9, color=MUTED)
+        ax.set_title("Composition")
+        show(fig)
+
+    # ---- Key insights ----
+    if valid:
+        big = max(valid, key=lambda i: info[i]["n"])
+        top = max(valid, key=lambda i: info[i]["sp"])
+        young = min(valid, key=lambda i: info[i]["age"])
+
+        inc_all = [info[j]["inc"] for j in valid]
+        sp_all = [info[j]["sp"] for j in valid]
+        z = lambda k: ((info[k]["inc"] - np.mean(inc_all)) / (np.std(inc_all) + 1e-9)
+                       - (info[k]["sp"] - np.mean(sp_all)) / (np.std(sp_all) + 1e-9))
+        gap = max(valid, key=z)
+
+        chips = [
+            ("Largest segment", big, f"{info[big]['n']} customers · {info[big]['n'] / total:.0%}"),
+            ("Top spender", top, f"Spending score {info[top]['sp']:.0f}"),
+        ]
+        if z(gap) > 1:
+            chips.append(("Untapped potential", gap,
+                          f"Income ${info[gap]['inc']:.0f}k · Spending {info[gap]['sp']:.0f}"))
+        chips.append(("Youngest", young, f"Average age {info[young]['age']:.0f}"))
+
+        stitle("Key insights")
+        cols = st.columns(len(chips))
+        for c, (k, cid, sub) in zip(cols, chips):
+            chip(c, k, info[cid]["name"], sub, info[cid]["color"])
+
+    # ---- Persona cards ----
+    stitle("Customer personas")
+    cols = st.columns(2)
+    for n_, i in enumerate(ids):
+        d = info[i]
+        cols[n_ % 2].markdown(
+            f'<div class="pc" style="--c:{d["color"]}">'
+            f'<div class="n">{d["name"]}</div>'
+            f'<div class="m">Cluster {i} · {d["n"]} customers · {d["n"] / total:.0%}</div>'
+            f'<div class="st"><div><b>{d["age"]:.0f}</b><span>Age</span></div>'
+            f'<div><b>${d["inc"]:.0f}k</b><span>Income</span></div>'
+            f'<div><b>{d["sp"]:.0f}</b><span>Spending</span></div></div>'
+            f'<div class="d">{d["desc"]}</div>'
+            f'<div class="tp">→ {d["tip"]}</div></div>',
+            unsafe_allow_html=True,
+        )
+
+    if not valid:
+        return info
+
+    # ---- Profile comparison ----
+    stitle("Profile comparison")
+    fig, axes = plt.subplots(1, 3, figsize=(12, 2.6 + .2 * len(valid)))
+    for ax, f, t in zip(axes, FITUR, ["Average age", "Average income (k$)", "Average spending"]):
+        vals = [df[df[col] == i][f].mean() for i in valid]
+        bars = ax.barh([f"C{i}" for i in valid], vals, color=[info[i]["color"] for i in valid], height=.65)
+        ax.bar_label(bars, fmt="%.0f", padding=3, fontweight="bold", fontsize=9)
+        ax.set_title(t)
+        ax.invert_yaxis()
+        ax.set_xlim(0, max(vals) * 1.2 if max(vals) > 0 else 1)
+    plt.tight_layout()
+    show(fig)
+
+    # ---- Gender + age ----
+    g1, g2 = st.columns(2)
+    with g1:
+        share = (df[df[col].isin(valid)].groupby(col)["Gender"]
+                 .value_counts(normalize=True).unstack().fillna(0) * 100)
+        fem = share["Female"] if "Female" in share.columns else pd.Series(0, index=share.index)
+        mal = share["Male"] if "Male" in share.columns else pd.Series(0, index=share.index)
+
+        fig, ax = plt.subplots(figsize=(5.2, 2.4 + .2 * len(valid)))
+        ax.barh([f"C{i}" for i in share.index], fem, color=GENDER_PALETTE["Female"], label="Female", height=.65)
+        ax.barh([f"C{i}" for i in share.index], mal, left=fem, color=GENDER_PALETTE["Male"], label="Male", height=.65)
+        ax.set_xlim(0, 100)
+        ax.set_xlabel("%")
+        ax.invert_yaxis()
+        ax.set_title("Gender mix")
+        ax.legend(ncol=2, fontsize=8.5, loc="lower right")
+        show(fig)
+    with g2:
+        fig, ax = plt.subplots(figsize=(5.2, 2.4 + .2 * len(valid)))
+        data = [df[df[col] == i]["Age"].dropna() for i in valid]
+        bp = ax.boxplot(data, vert=False, patch_artist=True, widths=.6,
+                        medianprops=dict(color=INK, linewidth=2),
+                        whiskerprops=dict(color=GRAY), capprops=dict(color=GRAY),
+                        flierprops=dict(marker="o", markerfacecolor=GRAY, markersize=3, markeredgecolor="none"))
+        for patch, i in zip(bp["boxes"], valid):
+            patch.set_facecolor(info[i]["color"])
+            patch.set_edgecolor("white")
+        ax.set_yticks(range(1, len(valid) + 1))
+        ax.set_yticklabels([f"C{i}" for i in valid])
+        ax.set_xlabel("Age")
+        ax.invert_yaxis()
+        ax.set_title("Age distribution")
+        show(fig)
+
+    return info
 
 
 # =============================================================================
-# SIDEBAR AND DATA
+# SIDEBAR + DATA
 # =============================================================================
-st.markdown("# Mall Customer Segmentation")
+st.sidebar.markdown('<div class="eyebrow">Customer analytics</div>'
+                    '<div style="font-size:1.25rem;font-weight:800;letter-spacing:-0.03em;margin-bottom:10px">'
+                    'Mall Segmentation</div>', unsafe_allow_html=True)
 
-
-st.sidebar.title("Mall Customer Segmentation")
-
-upload = st.sidebar.file_uploader(
-    "Upload Mall_Customers.csv",
-    type="csv"
-)
-
+upload = st.sidebar.file_uploader("Upload Mall_Customers.csv", type="csv")
 sumber = upload if upload is not None else "Mall_Customers.csv"
 
 try:
     df = load_data(sumber)
-
 except FileNotFoundError:
-    st.error(
-        "File `Mall_Customers.csv` was not found. "
-        "Upload it through the sidebar or place it in the same folder as `app.py`."
-    )
+    st.error("`Mall_Customers.csv` not found. Upload it in the sidebar or place it next to `app.py`.")
     st.stop()
-
 except Exception as e:
     st.error(f"Unable to load the dataset: {e}")
     st.stop()
 
 if df.empty:
-    st.error("The uploaded dataset is empty.")
+    st.error("The dataset is empty.")
     st.stop()
 
 scenarios = build_scenarios(df)
@@ -880,1017 +524,371 @@ X4 = scenarios["S4"]
 
 halaman = st.sidebar.radio(
     "Page",
-    [
-        "1. Data & EDA",
-        "2. Feature Engineering",
-        "3. K-Means",
-        "4. Hierarchical",
-        "5. DBSCAN",
-        "6. Model Comparison"
-    ]
+    ["1. Data & EDA", "2. Feature Engineering", "3. K-Means",
+     "4. Hierarchical", "5. DBSCAN", "6. Model Comparison"],
+    label_visibility="collapsed",
 )
-
-st.sidebar.caption("DMV Final Project B\nKayla · Tazkira · Rameyza")
-
+st.sidebar.caption("DMV Final Project B · Kayla · Tazkira · Rameyza")
 
 # =============================================================================
 # 1. EDA
 # =============================================================================
 if halaman.startswith("1."):
-
-    st.header("Data & Exploratory Data Analysis")
+    header("Step 1", "Data & EDA", "A quick look at who the customers are.")
 
     c = st.columns(5)
+    kpi(c[0], "Customers", len(df), BLUE)
+    kpi(c[1], "Avg age", f"{df['Age'].mean():.0f}", PURPLE)
+    kpi(c[2], "Avg income", f"${df['Income'].mean():.0f}k", ORANGE)
+    kpi(c[3], "Avg spending", f"{df['Spending'].mean():.0f}", GREEN)
+    kpi(c[4], "Female", f"{(df['Gender'] == 'Female').mean():.0%}", RED)
 
-    kpi(c[0], "", "Total Customers", len(df), PRIMARY)
-    kpi(c[1], "", "Average Age", f"{df['Age'].mean():.0f} yrs", "#E18A45")
-    kpi(c[2], "", "Average Income", f"${df['Income'].mean():.0f}k", "#399B78")
-    kpi(c[3], "", "Average Spending", f"{df['Spending'].mean():.0f}", "#9270B5")
-    kpi(
-        c[4], "", "Female Customers",
-        f"{(df['Gender'] == 'Female').mean():.0%}",
-        "#D45F86"
-    )
+    miss, dup = int(df.isna().sum().sum()), int(df.duplicated().sum())
+    takeaway("Data is <b>clean</b>: no missing values or duplicates." if miss == 0 and dup == 0
+             else f"Found <b>{miss}</b> missing values and <b>{dup}</b> duplicates.")
 
-    miss = int(df.isna().sum().sum())
-    dup = int(df.duplicated().sum())
-
-    if miss == 0 and dup == 0:
-        st.success("Clean data: no missing values or duplicate records.")
-    else:
-        st.warning(
-            f"Found {miss} missing values and {dup} duplicate records."
-        )
-
-    # Feature distributions
-    st.subheader("Feature Distributions")
-
-    fig, axes = plt.subplots(1, 3, figsize=(12.00, 3.04))
-
+    # Distributions
+    stitle("Distributions")
+    fig, axes = plt.subplots(1, 3, figsize=(12, 2.9))
     for ax, k in zip(axes, FITUR):
-        sns.histplot(
-            df[k],
-            kde=True,
-            color=C_FITUR[k],
-            ax=ax
-        )
-
-        ax.set_title(f"{k} (skewness {df[k].skew():.2f})")
-
+        sns.histplot(df[k], kde=True, color=C_FITUR[k], edgecolor="white", ax=ax)
+        ax.set_title(f"{k} · skew {df[k].skew():.2f}")
+        ax.set_xlabel("")
     plt.tight_layout()
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
+    show(fig)
 
-    st.info(
-        "The skewness values of all features are close to 0, indicating "
-        "relatively symmetrical distributions that are suitable for "
-        "distance-based clustering."
-    )
-
-    # Outlier detection
-    st.subheader("Outlier Detection (IQR)")
-
-    fig, axes = plt.subplots(1, 3, figsize=(12.00, 2.24))
+    # Outliers
+    stitle("Outliers")
+    fig, axes = plt.subplots(1, 3, figsize=(12, 2.1))
     notes = []
-
     for ax, k in zip(axes, FITUR):
-        sns.boxplot(
-            x=df[k],
-            color=C_FITUR[k],
-            ax=ax
-        )
-
-        q1, q3 = df[k].quantile([0.25, 0.75])
+        sns.boxplot(x=df[k], color=C_FITUR[k], ax=ax, fliersize=4, linecolor=INK, linewidth=1)
+        q1, q3 = df[k].quantile([.25, .75])
         iqr = q3 - q1
-
-        n_out = int(
-            (
-                (df[k] < q1 - 1.5 * iqr) |
-                (df[k] > q3 + 1.5 * iqr)
-            ).sum()
-        )
-
-        ax.set_title(f"{k}: {n_out} outliers")
-
+        n_out = int(((df[k] < q1 - 1.5 * iqr) | (df[k] > q3 + 1.5 * iqr)).sum())
+        ax.set_title(f"{k} · {n_out} outliers")
+        ax.set_xlabel("")
         if n_out:
             notes.append(f"{k} ({n_out})")
-
     plt.tight_layout()
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
-
-    if notes:
-        st.info(
-            "Outliers were found in: " + ", ".join(notes) +
-            ". This is reasonable because some customers have very high incomes, "
-            "so the data is retained."
-        )
-    else:
-        st.success("No outliers were detected.")
+    show(fig)
+    takeaway(f"Outliers in <b>{', '.join(notes)}</b>: high earners, so they are kept." if notes
+             else "<b>No outliers</b> detected.")
 
     # Gender
-    st.subheader("Gender")
-
+    stitle("Gender")
     g1, g2, g3 = st.columns([1, 2, 2])
-
     with g1:
-        fig, ax = plt.subplots(figsize=(2.80, 2.80))
-
+        fig, ax = plt.subplots(figsize=(2.8, 2.9))
         cnt = df["Gender"].value_counts()
-        pie_colors = [
-            GENDER_PALETTE.get(g, "#64748B")
-            for g in cnt.index
-        ]
-
-        ax.pie(
-            cnt,
-            labels=cnt.index,
-            colors=pie_colors,
-            autopct="%1.0f%%",
-            wedgeprops=dict(width=0.45, edgecolor="white")
-        )
-
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
-
+        ax.pie(cnt, labels=cnt.index, colors=[GENDER_PALETTE.get(g, GRAY) for g in cnt.index],
+               autopct="%1.0f%%", wedgeprops=dict(width=.42, edgecolor="white", linewidth=2),
+               textprops=dict(weight="bold"))
+        show(fig)
     with g2:
-        fig, ax = plt.subplots(figsize=(4.80, 2.80))
-
+        fig, ax = plt.subplots(figsize=(4.8, 2.9))
         gm = df.groupby("Gender")[FITUR].mean().T
-
-        gm.plot.bar(
-            ax=ax,
-            color=[
-                GENDER_PALETTE.get(g, "#64748B")
-                for g in gm.columns
-            ],
-            rot=0
-        )
-
+        gm.plot.bar(ax=ax, color=[GENDER_PALETTE.get(g, GRAY) for g in gm.columns], rot=0, width=.7)
         for cont in ax.containers:
-            ax.bar_label(
-                cont,
-                fmt="%.0f",
-                padding=2,
-                fontsize=8
-            )
-
-        ax.set_title("Average Features by Gender")
-
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
-
+            ax.bar_label(cont, fmt="%.0f", padding=2, fontsize=8.5, fontweight="bold")
+        ax.set_title("Average by gender")
+        ax.set_xlabel("")
+        ax.legend(title="")
+        show(fig)
     with g3:
-        male = df[df["Gender"] == "Male"]
-        female = df[df["Gender"] == "Female"]
-
-        pv = {
-            k: mannwhitneyu(
-                male[k],
-                female[k],
-                alternative="two-sided"
-            ).pvalue
-            for k in FITUR
-        }
-
-        fig, ax = plt.subplots(figsize=(4.00, 2.80))
-
-        bars = ax.bar(
-            pv.keys(),
-            pv.values(),
-            color=[C_FITUR[k] for k in pv]
-        )
-
-        ax.axhline(
-            0.05,
-            color="#D45F68",
-            ls="--"
-        )
-
-        ax.text(
-            2.45,
-            0.06,
-            "α = 0.05",
-            color="#D45F68",
-            ha="right",
-            fontsize=9
-        )
-
-        ax.bar_label(
-            bars,
-            fmt="%.2f",
-            padding=2
-        )
-
+        male, female = df[df["Gender"] == "Male"], df[df["Gender"] == "Female"]
+        pv = {k: mannwhitneyu(male[k], female[k], alternative="two-sided").pvalue for k in FITUR}
+        fig, ax = plt.subplots(figsize=(4.4, 2.9))
+        bars = ax.bar(pv.keys(), pv.values(), color=[C_FITUR[k] for k in pv], width=.6)
+        ax.axhline(.05, color=RED, ls="--", lw=1.2)
+        ax.text(2.45, .07, "α = 0.05", color=RED, ha="right", fontsize=9, fontweight="bold")
+        ax.bar_label(bars, fmt="%.2f", padding=2, fontweight="bold")
         ax.set_ylim(0, 1)
-        ax.set_title("Mann-Whitney Test (p-value)")
+        ax.set_title("Mann-Whitney p-value")
+        show(fig)
+    if all(p > .05 for p in pv.values()):
+        takeaway("<b>No significant gender difference</b> (all p > 0.05), so gender is a weak segmentation basis.")
 
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
-
-    if all(p > 0.05 for p in pv.values()):
-        st.success(
-            "All p-values are greater than 0.05, indicating no statistically "
-            "significant differences between genders across the three features. "
-            "Therefore, gender may not be a useful basis for customer segmentation."
-        )
-
-    # Customer behavior by age group
-    st.subheader("Customer Behavior by Age Group")
-
-    ag = (
-        df.groupby("Age_group", observed=True)[["Income", "Spending"]]
-        .mean()
-    )
-
-    fig, ax = plt.subplots(figsize=(7.20, 2.88))
-
-    ag.plot.bar(
-        ax=ax,
-        color=[C_FITUR["Income"], C_FITUR["Spending"]],
-        rot=0
-    )
-
+    # Age group
+    stitle("Age groups")
+    ag = df.groupby("Age_group", observed=True)[["Income", "Spending"]].mean()
+    fig, ax = plt.subplots(figsize=(7.5, 2.9))
+    ag.plot.bar(ax=ax, color=[C_FITUR["Income"], C_FITUR["Spending"]], rot=0, width=.7)
     for cont in ax.containers:
-        ax.bar_label(
-            cont,
-            fmt="%.0f",
-            padding=2
-        )
-
+        ax.bar_label(cont, fmt="%.0f", padding=2, fontweight="bold")
     ax.set_xlabel("")
+    ax.legend(title="")
+    show(fig)
+    top_age, low_age = ag["Spending"].idxmax(), ag["Spending"].idxmin()
+    takeaway(f"Age <b>{top_age}</b> spends most (<b>{ag.loc[top_age, 'Spending']:.0f}</b>); "
+             f"<b>{low_age}</b> spends least (<b>{ag.loc[low_age, 'Spending']:.0f}</b>).")
 
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
-
-    top_age = ag["Spending"].idxmax()
-    low_age = ag["Spending"].idxmin()
-
-    st.info(
-        f"The **{top_age}** age group has the highest spending score "
-        f"({ag.loc[top_age, 'Spending']:.0f}), while the **{low_age}** "
-        f"age group has the lowest ({ag.loc[low_age, 'Spending']:.0f})."
-    )
-
-    # Relationships between features
-    st.subheader("Relationships Between Features")
-
+    # Relationships
+    stitle("Relationships")
     h1, h2 = st.columns([2, 3])
-
     with h1:
-        fig, ax = plt.subplots(figsize=(3.60, 3.04))
-
-        sns.heatmap(
-            df[FITUR].corr(),
-            annot=True,
-            cmap="RdBu_r",
-            center=0,
-            vmin=-1,
-            vmax=1,
-            ax=ax
-        )
-
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
-
+        fig, ax = plt.subplots(figsize=(3.8, 3.2))
+        sns.heatmap(df[FITUR].corr(), annot=True, fmt=".2f", cmap="RdBu_r", center=0, vmin=-1, vmax=1,
+                    ax=ax, cbar=False, annot_kws=dict(weight="bold"), linewidths=2, linecolor="white")
+        show(fig)
     with h2:
-        fig, ax = plt.subplots(figsize=(5.20, 3.04))
-
-        sns.scatterplot(
-            data=df,
-            x="Income",
-            y="Spending",
-            hue="Gender",
-            palette=GENDER_PALETTE,
-            ax=ax
-        )
-
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
-
-    corr = df[FITUR].corr()
-    r_is = corr.loc["Income", "Spending"]
-
-    st.info(
-        f"The Income–Spending correlation is only **{r_is:.2f}**, indicating "
-        "almost no linear relationship. The scatter plot shows clearly "
-        "separated groups of points, making clustering a suitable approach "
-        "for customer segmentation."
-    )
-
+        fig, ax = plt.subplots(figsize=(5.4, 3.2))
+        sns.scatterplot(data=df, x="Income", y="Spending", hue="Gender", palette=GENDER_PALETTE,
+                        s=38, edgecolor="white", ax=ax)
+        ax.legend(title="")
+        show(fig)
+    r_is = df[FITUR].corr().loc["Income", "Spending"]
+    takeaway(f"Income–Spending correlation is only <b>{r_is:.2f}</b>, yet the points form clear groups. "
+             "A good fit for clustering.")
 
 # =============================================================================
 # 2. FEATURE ENGINEERING
 # =============================================================================
 elif halaman.startswith("2."):
-
-    st.header("Feature Engineering")
-
-    st.markdown(
-        "Four **feature scenarios** are tested to identify which combination "
-        "produces the best clusters."
-    )
+    header("Step 2", "Feature Engineering", "Four feature sets tested for the best clusters.")
 
     sc = [
-        (
-            "S1", "Basic Features",
-            "Age, Income, Spending",
-            "Numerical features, standardized",
-            SCENARIO_PALETTE["S1"]
-        ),
-        (
-            "S2", "Basic + Gender",
-            "Age, Income, Spending, Gender",
-            "Gender encoded as 0/1 and then standardized",
-            SCENARIO_PALETTE["S2"]
-        ),
-        (
-            "S3", "Customer Profile",
-            "Age/Income/Spending group + Gender",
-            "Categorical features, one-hot encoded",
-            SCENARIO_PALETTE["S3"]
-        ),
-        (
-            "S4", "Income + Spending",
-            "Income, Spending",
-            "Two main features, standardized",
-            SCENARIO_PALETTE["S4"]
-        ),
+        ("S1", "Basic", "Age, Income, Spending", "Standardized"),
+        ("S2", "Basic + Gender", "Age, Income, Spending, Gender", "Standardized"),
+        ("S3", "Customer Profile", "Age / Income / Spending groups + Gender", "One-hot encoded"),
+        ("S4", "Income + Spending", "Income, Spending", "Standardized"),
     ]
-
     cols = st.columns(4)
-
-    for col, (code, nama, fitur, ket, warna) in zip(cols, sc):
+    for col, (code, nama, fitur, ket) in zip(cols, sc):
         col.markdown(
-            f"""
-            <div class="scn" style="--scenario-color:{warna}">
-                <h4><span style="color:{warna}">{code}</span> · {nama}</h4>
-                <div>{fitur}</div>
-                <div style="margin-top:6px">{ket}</div>
-                <div style="margin-top:10px;font-size:1rem;font-weight:600;color:#252B33">
-                    {scenarios[code].shape[1]} dimensions
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
+            f'<div class="scn" style="--c:{SCENARIO_PALETTE[code]}"><div class="k">{code}</div>'
+            f'<div class="t">{nama}</div><div class="s">{fitur}<br>{ket}</div>'
+            f'<div class="v">{scenarios[code].shape[1]} <span style="font-size:.8rem;font-weight:500;color:{MUTED}">dimensions</span></div></div>',
+            unsafe_allow_html=True,
         )
 
-    # Before and after standardization
-    st.subheader("Before vs. After Standardization")
-
+    stitle("Standardization")
     raw = df[["Income", "Spending"]]
-
-    fig, axes = plt.subplots(1, 2, figsize=(9.60, 2.88))
-
+    fig, axes = plt.subplots(1, 2, figsize=(10, 2.9))
     for k in ["Income", "Spending"]:
-        sns.kdeplot(
-            raw[k],
-            ax=axes[0],
-            color=C_FITUR[k],
-            fill=True,
-            alpha=0.16,
-            label=k
-        )
-
-        sns.kdeplot(
-            X4[k],
-            ax=axes[1],
-            color=C_FITUR[k],
-            fill=True,
-            alpha=0.16,
-            label=k
-        )
-
-    axes[0].set_title("Original Scale: Different Ranges")
-    axes[1].set_title("After StandardScaler: Comparable Scales")
-
-    axes[0].legend()
-    axes[1].legend()
-
+        sns.kdeplot(raw[k], ax=axes[0], color=C_FITUR[k], fill=True, alpha=.2, linewidth=2, label=k)
+        sns.kdeplot(X4[k], ax=axes[1], color=C_FITUR[k], fill=True, alpha=.2, linewidth=2, label=k)
+    axes[0].set_title("Before · different scales")
+    axes[1].set_title("After · comparable scales")
+    for ax in axes:
+        ax.legend()
+        ax.set_xlabel("")
     plt.tight_layout()
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
+    show(fig)
+    takeaway("Distance-based algorithms need <b>comparable scales</b>.")
 
-    st.info(
-        "Standardization is important because K-Means and other distance-based "
-        "algorithms are sensitive to differences in feature scales."
-    )
-
-    # Groups for profiling
-    st.subheader("Groups for Profiling")
-
-    fig, axes = plt.subplots(1, 3, figsize=(11.20, 2.72))
-
-    group_colors = {
-        "Age_group": ["#3976A8", "#568DB8", "#83A9C8", "#A8C2D8"],
-        "Income_group": ["#D18A48", "#E6A76D", "#EDC59E"],
-        "Spending_group": ["#399B78", "#68B493", "#9ACDB6"]
-    }
-
-    for ax, col_ in zip(
-        axes,
-        ["Age_group", "Income_group", "Spending_group"]
-    ):
+    stitle("Groups for profiling")
+    fig, axes = plt.subplots(1, 3, figsize=(11.5, 2.8))
+    palettes = {"Age_group": [BLUE, ORANGE, GREEN, PURPLE], "Income_group": [BLUE, ORANGE, GREEN],
+                "Spending_group": [BLUE, ORANGE, GREEN]}
+    for ax, col_ in zip(axes, ["Age_group", "Income_group", "Spending_group"]):
         cnt = df[col_].value_counts().sort_index()
-
-        bars = ax.bar(
-            cnt.index.astype(str),
-            cnt.values,
-            color=group_colors[col_][:len(cnt)]
-        )
-
-        ax.bar_label(
-            bars,
-            padding=2
-        )
-
+        bars = ax.bar(cnt.index.astype(str), cnt.values, color=palettes[col_][:len(cnt)], width=.65)
+        ax.bar_label(bars, padding=2, fontweight="bold")
         ax.set_title(col_.replace("_", " "))
-
     plt.tight_layout()
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
-
-    st.caption(
-        "These groups are used in scenario S3 and help with cluster interpretation."
-    )
-
+    show(fig)
 
 # =============================================================================
 # 3. K-MEANS
 # =============================================================================
 elif halaman.startswith("3."):
+    header("Step 3", "K-Means", "Find the best scenario and number of clusters.")
 
-    st.header("K-Means Clustering")
-
-    k_min, k_max = st.sidebar.slider(
-        "k Range",
-        2, 12, (2, 10)
-    )
-
-    hasil = kmeans_grid(
-        scenarios,
-        k_min,
-        k_max
-    )
-
-    st.subheader("Finding the Best Scenario and k")
+    k_min, k_max = st.sidebar.slider("k range", 2, 12, (2, 10))
+    hasil = kmeans_grid(scenarios, k_min, k_max)
 
     c1, c2 = st.columns(2)
-
     with c1:
-        fig, ax = plt.subplots(figsize=(4.80, 3.04))
-
+        fig, ax = plt.subplots(figsize=(5, 3.1))
         for n_, d_ in hasil.groupby("Skenario"):
-            ax.plot(
-                d_["k"],
-                d_["Inertia"],
-                marker="o",
-                color=SCENARIO_PALETTE[n_],
-                label=n_
-            )
-
-        ax.set_title("Elbow Method (Inertia)")
+            ax.plot(d_["k"], d_["Inertia"], marker="o", lw=2, color=SCENARIO_PALETTE[n_], label=n_)
+        ax.set_title("Elbow · inertia")
         ax.set_xlabel("k")
         ax.legend()
-
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
-
+        show(fig)
     with c2:
-        fig, ax = plt.subplots(figsize=(4.80, 3.04))
-
+        fig, ax = plt.subplots(figsize=(5, 3.1))
         for n_, d_ in hasil.groupby("Skenario"):
-            ax.plot(
-                d_["k"],
-                d_["Silhouette"],
-                marker="o",
-                color=SCENARIO_PALETTE[n_],
-                label=n_
-            )
-
-        ax.set_title("Silhouette Score")
+            ax.plot(d_["k"], d_["Silhouette"], marker="o", lw=2, color=SCENARIO_PALETTE[n_], label=n_)
+        ax.set_title("Silhouette score")
         ax.set_xlabel("k")
         ax.legend()
+        show(fig)
 
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
-
-    best = (
-        hasil.loc[
-            hasil.groupby("Skenario")["Silhouette"].idxmax()
-        ]
-        .set_index("Skenario")
-    )
-
-    fig, ax = plt.subplots(figsize=(6.40, 2.40))
-
-    bars = ax.bar(
-        best.index,
-        best["Silhouette"],
-        color=[SCENARIO_PALETTE[s] for s in best.index]
-    )
-
-    ax.bar_label(
-        bars,
-        labels=[
-            f"{v:.3f}\n(k={int(k_)})"
-            for v, k_ in zip(best["Silhouette"], best["k"])
-        ],
-        padding=2
-    )
-
-    ax.set_ylim(
-        0,
-        best["Silhouette"].max() * 1.25
-    )
-
-    ax.set_title("Best Silhouette Score for Each Scenario")
-
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
+    best = hasil.loc[hasil.groupby("Skenario")["Silhouette"].idxmax()].set_index("Skenario")
+    fig, ax = plt.subplots(figsize=(7, 2.5))
+    bars = ax.bar(best.index, best["Silhouette"], color=[SCENARIO_PALETTE[s] for s in best.index], width=.6)
+    ax.bar_label(bars, labels=[f"{v:.3f}  (k={int(k_)})" for v, k_ in zip(best["Silhouette"], best["k"])],
+                 padding=3, fontweight="bold")
+    ax.set_ylim(0, best["Silhouette"].max() * 1.25)
+    ax.set_title("Best silhouette per scenario")
+    show(fig)
 
     win = best["Silhouette"].idxmax()
+    takeaway(f"Best: <b>{win}</b> with k = <b>{int(best.loc[win, 'k'])}</b> "
+             f"(silhouette <b>{best.loc[win, 'Silhouette']:.3f}</b>). Extra features add noise.")
 
-    st.success(
-        f"The best scenario is **{win}** with k = **{int(best.loc[win, 'k'])}** "
-        f"(silhouette score: {best.loc[win, 'Silhouette']:.3f}). "
-        "Additional features such as Age and Gender tend to introduce noise, "
-        "resulting in less separated clusters."
-    )
-
-    st.subheader("Final Model & Cluster Interpretation")
-
+    stitle("Final model")
     c1, c2 = st.columns(2)
-
-    skn = c1.selectbox(
-        "Feature Scenario",
-        list(scenarios.keys()),
-        index=3
-    )
-
-    k_final = c2.slider(
-        "Number of Clusters (k)",
-        2, 12, 5
-    )
+    skn = c1.selectbox("Feature scenario", list(scenarios.keys()), index=3)
+    k_final = c2.slider("Clusters (k)", 2, 12, 5)
 
     Xp = scenarios[skn]
-
     d_km = df.copy()
+    d_km["Cluster"] = KMeans(n_clusters=k_final, n_init=10, random_state=42).fit_predict(Xp)
 
-    d_km["Cluster"] = KMeans(
-        n_clusters=k_final,
-        n_init=10,
-        random_state=42
-    ).fit_predict(Xp)
+    metric_row(metrik(Xp, d_km["Cluster"]))
+    cluster_report(d_km, "Cluster", centroid=True)
 
-    metric_row(
-        metrik(Xp, d_km["Cluster"])
-    )
-
-    st.write("")
-
-    cluster_report(
-        d_km,
-        "Cluster",
-        centroid=True
-    )
-
-    st.download_button(
-        "Download Clustering Results (CSV)",
-        d_km.to_csv(index=False).encode("utf-8"),
-        "hasil_kmeans.csv",
-        "text/csv"
-    )
-
+    st.download_button("Download results (CSV)", d_km.to_csv(index=False).encode("utf-8"),
+                       "hasil_kmeans.csv", "text/csv")
 
 # =============================================================================
 # 4. HIERARCHICAL
 # =============================================================================
 elif halaman.startswith("4."):
+    header("Step 4", "Hierarchical", "Ward linkage on Income and Spending.")
 
-    st.header("Hierarchical Clustering (Ward)")
+    p = st.sidebar.slider("Dendrogram leaves", 5, 40, 20)
+    garis = st.sidebar.slider("Cut-off distance", 1.0, 20.0, 7.0, .5)
 
-    p = st.sidebar.slider(
-        "Number of Dendrogram Leaves",
-        5, 40, 20
-    )
-
-    garis = st.sidebar.slider(
-        "Dendrogram Cut-off Line",
-        1.0, 20.0, 7.0, 0.5
-    )
-
-    Z = linkage(
-        X4,
-        method="ward"
-    )
-
-    fig, ax = plt.subplots(figsize=(8.80, 3.60))
-
-    dendrogram(
-        Z,
-        truncate_mode="lastp",
-        p=p,
-        leaf_rotation=90,
-        ax=ax,
-        color_threshold=garis
-    )
-
-    ax.axhline(
-        garis,
-        color="#D45F68",
-        ls="--"
-    )
-
-    ax.set_title("Dendrogram (Ward)")
+    Z = linkage(X4, method="ward")
+    fig, ax = plt.subplots(figsize=(9.5, 3.6))
+    dendrogram(Z, truncate_mode="lastp", p=p, leaf_rotation=90, ax=ax, color_threshold=garis,
+               above_threshold_color=GRAY)
+    ax.axhline(garis, color=RED, ls="--", lw=1.5)
+    ax.set_title("Dendrogram")
     ax.set_ylabel("Distance")
+    show(fig)
 
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
+    n_cut = len(set(fcluster(Z, t=garis, criterion="distance")))
+    takeaway(f"Cut at <b>{garis}</b> gives <b>{n_cut} clusters</b>.")
 
-    n_cut = len(
-        set(
-            fcluster(
-                Z,
-                t=garis,
-                criterion="distance"
-            )
-        )
-    )
-
-    st.info(
-        f"A cut-off distance of **{garis}** produces **{n_cut} clusters**."
-    )
-
-    n_cl = st.slider(
-        "Number of Clusters to Use",
-        2, 10, 5
-    )
-
+    n_cl = st.slider("Clusters to use", 2, 10, 5)
     d_hc = df.copy()
+    d_hc["Cluster_H"] = AgglomerativeClustering(n_clusters=n_cl, linkage="ward").fit_predict(X4)
 
-    d_hc["Cluster_H"] = AgglomerativeClustering(
-        n_clusters=n_cl,
-        linkage="ward"
-    ).fit_predict(X4)
-
-    metric_row(
-        metrik(X4, d_hc["Cluster_H"])
-    )
-
-    st.write("")
-
-    cluster_report(
-        d_hc,
-        "Cluster_H"
-    )
-
+    metric_row(metrik(X4, d_hc["Cluster_H"]))
+    cluster_report(d_hc, "Cluster_H")
 
 # =============================================================================
 # 5. DBSCAN
 # =============================================================================
 elif halaman.startswith("5."):
+    header("Step 5", "DBSCAN", "Density-based clusters. Outliers become noise.")
 
-    st.header("DBSCAN")
-
-    st.caption(
-        "DBSCAN groups data points based on density and can identify "
-        "customers who do not belong to any cluster as noise."
-    )
-
-    st.subheader("k-Distance Plot")
-
-    ms_list = st.multiselect(
-        "min_samples",
-        list(range(3, 11)),
-        [4, 5, 7]
-    )
-
+    stitle("k-distance")
+    ms_list = st.multiselect("min_samples", list(range(3, 11)), [4, 5, 7])
     if ms_list:
-        fig, axes = plt.subplots(
-            1,
-            len(ms_list),
-            figsize=(3.4 * len(ms_list), 2.8),
-            sharey=True
-        )
-
+        fig, axes = plt.subplots(1, len(ms_list), figsize=(3.4 * len(ms_list), 2.8), sharey=True)
         axes = np.atleast_1d(axes)
-
         for ax, ms in zip(axes, ms_list):
-            dist, _ = NearestNeighbors(
-                n_neighbors=ms
-            ).fit(X4).kneighbors(X4)
-
-            ax.plot(
-                np.sort(dist[:, -1]),
-                color=PRIMARY
-            )
-
+            dist, _ = NearestNeighbors(n_neighbors=ms).fit(X4).kneighbors(X4)
+            ax.plot(np.sort(dist[:, -1]), color=BLUE, lw=2)
             ax.set_title(f"min_samples = {ms}")
-            ax.set_xlabel("Data Points")
-
+            ax.set_xlabel("Points")
         axes[0].set_ylabel("k-distance")
-
         plt.tight_layout()
-        st.pyplot(fig, use_container_width=True)
-        plt.close(fig)
+        show(fig)
+        st.caption("Pick eps where the curve bends sharply.")
 
-        st.caption(
-            "Choose eps at the 'elbow' point of the curve, "
-            "where the distance begins to increase sharply."
-        )
-
-    st.subheader("Silhouette Map (eps × min_samples)")
-
-    grid = (
-        dbscan_grid(X4)
-        .pivot(
-            index="min_samples",
-            columns="eps",
-            values="Silhouette"
-        )
-    )
-
-    fig, ax = plt.subplots(figsize=(8.80, 2.80))
-
-    sns.heatmap(
-        grid,
-        annot=True,
-        fmt=".2f",
-        cmap="YlGnBu",
-        ax=ax,
-        cbar_kws={"label": "Silhouette"},
-        linewidths=0.5
-    )
-
-    ax.set_title(
-        "Blank Cells = Combinations That Do Not Produce ≥ 2 Clusters"
-    )
-
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
+    stitle("Silhouette by eps × min_samples")
+    grid = dbscan_grid(X4).pivot(index="min_samples", columns="eps", values="Silhouette")
+    fig, ax = plt.subplots(figsize=(9.5, 3))
+    sns.heatmap(grid, annot=True, fmt=".2f", cmap="Blues", ax=ax, cbar=False,
+                linewidths=2, linecolor="white", annot_kws=dict(fontsize=8))
+    show(fig)
 
     if grid.notna().any().any():
-        r, e = np.unravel_index(
-            np.nanargmax(grid.values),
-            grid.shape
-        )
-
-        st.success(
-            f"Best Combination: eps = **{grid.columns[e]}**, "
-            f"min_samples = **{grid.index[r]}** "
-            f"(silhouette score: {grid.values[r, e]:.3f})."
-        )
+        r, e = np.unravel_index(np.nanargmax(grid.values), grid.shape)
+        takeaway(f"Best: eps <b>{grid.columns[e]}</b>, min_samples <b>{grid.index[r]}</b> "
+                 f"(silhouette <b>{grid.values[r, e]:.3f}</b>).")
     else:
-        st.warning(
-            "No tested combination produced at least two non-noise clusters. "
-            "Try reviewing the eps and min_samples values."
-        )
+        st.warning("No combination produced 2 or more clusters.")
 
-    st.subheader("DBSCAN Model & Interpretation")
-
+    stitle("Model")
     c1, c2 = st.columns(2)
-
-    eps = c1.slider(
-        "eps",
-        0.1, 1.0, 0.3, 0.05
-    )
-
-    ms = c2.slider(
-        "min_samples",
-        3, 12, 7
-    )
+    eps = c1.slider("eps", 0.1, 1.0, 0.3, 0.05)
+    ms = c2.slider("min_samples", 3, 12, 7)
 
     d_db = df.copy()
-
-    d_db["Cluster_DB"] = DBSCAN(
-        eps=eps,
-        min_samples=ms
-    ).fit_predict(X4)
-
+    d_db["Cluster_DB"] = DBSCAN(eps=eps, min_samples=ms).fit_predict(X4)
     mask = d_db["Cluster_DB"] != -1
     n_cl = d_db.loc[mask, "Cluster_DB"].nunique()
 
     a, b, c = st.columns(3)
-
-    kpi(
-        a, "", "Number of Clusters",
-        n_cl, PRIMARY
-    )
-
-    kpi(
-        b, "", "Noise",
-        f"{(~mask).sum()} ({(~mask).mean():.0%})",
-        "#E18A45"
-    )
-
+    kpi(a, "Clusters", n_cl, BLUE)
+    kpi(b, "Noise", f"{(~mask).sum()} · {(~mask).mean():.0%}", ORANGE)
     if n_cl >= 2 and mask.sum() > 1:
-        db_silhouette = silhouette_score(
-            X4[mask],
-            d_db.loc[mask, "Cluster_DB"]
-        )
-
-        kpi(
-            c, "", "Silhouette (Excluding Noise)",
-            f"{db_silhouette:.3f}",
-            "#399B78"
-        )
-
+        kpi(c, "Silhouette (without noise)",
+            f"{silhouette_score(X4[mask], d_db.loc[mask, 'Cluster_DB']):.3f}", GREEN)
     else:
-        kpi(
-            c, "", "Silhouette",
-            "-",
-            "#64748B"
-        )
+        kpi(c, "Silhouette", "–", GRAY)
+        st.warning("Fewer than 2 clusters. Adjust eps or min_samples.")
 
-        st.warning(
-            "Fewer than 2 clusters were produced, so the silhouette score "
-            "cannot be calculated. Try adjusting eps or min_samples."
-        )
+    cluster_report(d_db, "Cluster_DB")
 
-    st.write("")
-
-    cluster_report(
-        d_db,
-        "Cluster_DB"
-    )
-
-    if (~mask).mean() > 0.2:
-        st.warning(
-            "More than 20% of the data is classified as noise. "
-            "A high silhouette score may be misleading because many customers "
-            "are not assigned to any cluster."
-        )
-
+    if (~mask).mean() > .2:
+        takeaway("Over <b>20% noise</b>: the silhouette score may look better than it really is.")
 
 # =============================================================================
 # 6. MODEL COMPARISON
 # =============================================================================
 else:
+    header("Step 6", "Model Comparison", "Same data (S4), three algorithms.")
 
-    st.header("Model Comparison (Scenario S4)")
-
-    k = st.sidebar.slider(
-        "k (K-Means & Hierarchical)",
-        2, 10, 5
-    )
-
-    eps = st.sidebar.slider(
-        "eps (DBSCAN)",
-        0.1, 1.0, 0.3, 0.05
-    )
-
-    ms = st.sidebar.slider(
-        "min_samples (DBSCAN)",
-        3, 12, 7
-    )
+    k = st.sidebar.slider("k (K-Means & Hierarchical)", 2, 10, 5)
+    eps = st.sidebar.slider("eps (DBSCAN)", 0.1, 1.0, 0.3, 0.05)
+    ms = st.sidebar.slider("min_samples (DBSCAN)", 3, 12, 7)
 
     d = df.copy()
+    d["K-Means"] = KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X4)
+    d["Hierarchical"] = AgglomerativeClustering(n_clusters=k, linkage="ward").fit_predict(X4)
+    d["DBSCAN"] = DBSCAN(eps=eps, min_samples=ms).fit_predict(X4)
 
-    d["K-Means"] = KMeans(
-        n_clusters=k,
-        n_init=10,
-        random_state=42
-    ).fit_predict(X4)
-
-    d["Hierarchical"] = AgglomerativeClustering(
-        n_clusters=k,
-        linkage="ward"
-    ).fit_predict(X4)
-
-    d["DBSCAN"] = DBSCAN(
-        eps=eps,
-        min_samples=ms
-    ).fit_predict(X4)
-
-    res = {
-        "K-Means": metrik(X4, d["K-Means"]),
-        "Hierarchical": metrik(X4, d["Hierarchical"])
-    }
-
+    res = {"K-Means": metrik(X4, d["K-Means"]), "Hierarchical": metrik(X4, d["Hierarchical"])}
     mask = d["DBSCAN"] != -1
-
     if d.loc[mask, "DBSCAN"].nunique() >= 2 and mask.sum() > 1:
-        res["DBSCAN"] = metrik(
-            X4[mask],
-            d.loc[mask, "DBSCAN"]
-        )
-
+        res["DBSCAN"] = metrik(X4[mask], d.loc[mask, "DBSCAN"])
     noise_pct = (~mask).mean() * 100
 
-    st.subheader("Evaluation Scores")
-
-    fig, axes = plt.subplots(
-        1, 3,
-        figsize=(11.20, 2.80)
-    )
-
-    metric_specs = [
-        ("Silhouette", "Silhouette", "↑ Higher is Better"),
-        ("DBI", "Davies-Bouldin", "↓ Lower is Better"),
-        ("CH", "Calinski-Harabasz", "↑ Higher is Better")
-    ]
-
-    for ax, (key, judul, arah) in zip(axes, metric_specs):
-        vals = [
-            res[m][key]
-            for m in res
-        ]
-
-        bars = ax.bar(
-            list(res),
-            vals,
-            color=[MODEL_PALETTE[m] for m in res]
-        )
-
-        ax.bar_label(
-            bars,
-            fmt="%.2f" if key != "CH" else "%.0f",
-            padding=2
-        )
-
-        ax.set_title(
-            f"{judul}\n{arah}",
-            fontsize=10
-        )
-
-        ax.set_ylim(
-            0,
-            max(vals) * 1.2 if max(vals) > 0 else 1
-        )
-
+    stitle("Scores")
+    fig, axes = plt.subplots(1, 3, figsize=(11.5, 2.9))
+    for ax, (key, judul, arah) in zip(axes, [("Silhouette", "Silhouette", "higher is better"),
+                                              ("DBI", "Davies-Bouldin", "lower is better"),
+                                              ("CH", "Calinski-Harabasz", "higher is better")]):
+        vals = [res[m][key] for m in res]
+        bars = ax.bar(list(res), vals, color=[MODEL_PALETTE[m] for m in res], width=.6)
+        ax.bar_label(bars, fmt="%.2f" if key != "CH" else "%.0f", padding=2, fontweight="bold")
+        ax.set_title(f"{judul}  ·  {arah}", fontsize=10)
+        ax.set_ylim(0, max(vals) * 1.2 if max(vals) > 0 else 1)
     plt.tight_layout()
-    st.pyplot(fig, use_container_width=True)
-    plt.close(fig)
-
+    show(fig)
     if "DBSCAN" in res:
-        st.caption(
-            f"DBSCAN metrics are calculated after excluding {noise_pct:.0f}% "
-            "of the data classified as noise, so the results are not entirely "
-            "comparable with the other two models."
-        )
+        st.caption(f"DBSCAN scores exclude {noise_pct:.0f}% noise.")
 
-    st.subheader("Segmentation Results for Each Model")
-
+    stitle("Segmentation by model")
     cols = st.columns(3)
-
-    for col, m in zip(
-        cols,
-        ["K-Means", "Hierarchical", "DBSCAN"]
-    ):
+    for col, m in zip(cols, ["K-Means", "Hierarchical", "DBSCAN"]):
         with col:
-            st.markdown(f"**{m}**")
-
             info = build_info(d, m)
-
-            fig, ax = plt.subplots(figsize=(4.00, 3.20))
-
-            draw_scatter(
-                ax,
-                d,
-                m,
-                info,
-                legend=False
-            )
-
-            st.pyplot(fig, use_container_width=True)
-            plt.close(fig)
-
+            fig, ax = plt.subplots(figsize=(4, 3.3))
+            draw_scatter(ax, d, m, info, legend=False)
+            ax.set_title(m)
+            show(fig)
             for cid in sorted(info):
-                st.markdown(
-                    f"<span style='color:{info[cid]['color']}'>●</span> "
-                    f"**{info[cid]['name']}** ({info[cid]['n']})",
-                    unsafe_allow_html=True
-                )
-
-    st.subheader("Conclusion")
+                st.markdown(f"<span style='color:{info[cid]['color']};font-size:1.1rem'>●</span> "
+                            f"<b>{info[cid]['name']}</b> · {info[cid]['n']}", unsafe_allow_html=True)
 
     if res:
-        best_sil = max(
-            res,
-            key=lambda m: res[m]["Silhouette"]
-        )
+        stitle("Winner per metric")
+        best_sil = max(res, key=lambda m: res[m]["Silhouette"])
+        best_dbi = min(res, key=lambda m: res[m]["DBI"])
+        best_ch = max(res, key=lambda m: res[m]["CH"])
+        cols = st.columns(3)
+        chip(cols[0], "Silhouette", best_sil, f"{res[best_sil]['Silhouette']:.3f}", MODEL_PALETTE[best_sil])
+        chip(cols[1], "Davies-Bouldin", best_dbi, f"{res[best_dbi]['DBI']:.3f}", MODEL_PALETTE[best_dbi])
+        chip(cols[2], "Calinski-Harabasz", best_ch, f"{res[best_ch]['CH']:.0f}", MODEL_PALETTE[best_ch])
 
-        best_dbi = min(
-            res,
-            key=lambda m: res[m]["DBI"]
-        )
-
-        best_ch = max(
-            res,
-            key=lambda m: res[m]["CH"]
-        )
-
-        st.success(
-            f"Best Silhouette Score: **{best_sil}** · "
-            f"Best Davies-Bouldin Score: **{best_dbi}** · "
-            f"Best Calinski-Harabasz Score: **{best_ch}**"
-        )
-
-    st.info(
-        "**K-Means** and **Hierarchical** produce similar and easily "
-        "interpretable segments. **DBSCAN** is useful for identifying "
-        "outliers but is sensitive to parameter settings and may classify "
-        "many customers as noise. For marketing purposes, K-Means with "
-        "k = 5 is the most practical choice."
-    )
+    takeaway("For marketing, <b>K-Means with k = 5</b> is the most practical: clear segments, no noise.")
