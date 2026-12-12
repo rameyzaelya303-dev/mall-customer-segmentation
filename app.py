@@ -27,21 +27,21 @@ st.set_page_config(
 # =============================================================================
 # ONE COLOR PALETTE FOR EVERYTHING
 # =============================================================================
-INK = "#1D1D1F"
-MUTED = "#6E6E73"
-LINE = "#E9ECF1"
-ACCENT = "#0071E3"
+INK = "#382D35"
+MUTED = "#82727D"
+LINE = "#F0E5EB"
+ACCENT = "#B85C7A"
 
-# Coordinated palette: lively enough to distinguish categories, without neon tones.
-BLUE = "#397EAD"
-ORANGE = "#D28A43"
-GREEN = "#4E9877"
-PURPLE = "#8A70B2"
-RED = "#C66F75"
-TEAL = "#459A9A"
-AMBER = "#B99A3E"
-INDIGO = "#647FB0"
-GRAY = "#858D98"
+# Feminine, coordinated palette: warm rose tones with clear separation.
+BLUE = "#718DB5"
+ORANGE = "#D99068"
+GREEN = "#79A58D"
+PURPLE = "#9A7BAA"
+RED = "#C96F86"
+TEAL = "#69A5A2"
+AMBER = "#C5A45F"
+INDIGO = "#7B78A8"
+GRAY = "#9A9098"
 
 CLUSTER_PALETTE = [BLUE, ORANGE, GREEN, PURPLE, RED, TEAL, AMBER, INDIGO, GRAY]
 
@@ -60,15 +60,15 @@ sns.set_theme(
     rc={
         "figure.facecolor": "#FFFFFF",
         "axes.facecolor": "#FFFFFF",
-        "axes.edgecolor": "#E6E9ED",
+        "axes.edgecolor": "#EADFE5",
         "axes.labelcolor": MUTED,
         "axes.titlecolor": INK,
         "xtick.color": MUTED,
         "ytick.color": MUTED,
-        "grid.color": "#F0F2F5",
+        "grid.color": "#F3EAF0",
         "grid.linewidth": 0.55,
         "text.color": INK,
-        "font.family": "sans-serif",
+        "font.family": "DejaVu Sans",
         "font.size": 9.5,
     },
 )
@@ -90,14 +90,14 @@ plt.rcParams.update(
 st.markdown(
     """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
 
 html, body, .stApp, [class*="css"] {
-    font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
-    color: #1D1D1F;
+    font-family: 'DM Sans', -apple-system, 'Segoe UI', sans-serif;
+    color: #382D35;
 }
 .stApp {
-    background: #FFFFFF;
+    background: #FFFCFD;
 }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] {
@@ -106,33 +106,34 @@ html, body, .stApp, [class*="css"] {
     padding-bottom: 2.2rem;
 }
 [data-testid="stSidebar"] {
-    background: #FFFFFF;
-    border-right: 1px solid #E9ECF1;
+    background: #FFF9FB;
+    border-right: 1px solid #F0E5EB;
 }
 
 /* ---- Typography ---- */
 .eyebrow {
-    color: #0071E3; font-size: .78rem; font-weight: 700;
+    color: #B85C7A; font-size: .78rem; font-weight: 700;
     letter-spacing: .09em; text-transform: uppercase; margin-bottom: .2rem;
 }
 .ptitle {
-    font-size: 2.6rem; font-weight: 800; letter-spacing: -0.045em;
-    line-height: 1.05; margin: 0 0 .5rem 0; color: #1D1D1F;
+    font-size: 2.45rem; font-weight: 600; letter-spacing: -0.045em;
+    line-height: 1.08; margin: 0 0 .5rem 0; color: #382D35; font-family: 'Playfair Display', Georgia, serif; font-weight: 600; letter-spacing: -0.025em;
 }
 .psub { color: #6E6E73; font-size: 1.05rem; margin-bottom: 1.4rem; }
 .stitle {
-    font-size: 1.3rem; font-weight: 700; letter-spacing: -0.025em;
-    margin: 2.2rem 0 .7rem 0; color: #1D1D1F;
+    font-size: 1.22rem; font-weight: 600; letter-spacing: -0.025em;
+    margin: 2.2rem 0 .7rem 0; color: #493944; font-family: 'DM Sans', sans-serif;
 }
 
 /* ---- Cards ---- */
 .card, .kpi, .chip, .pc, .scn {
     background: #FFFFFF;
-    border: 1px solid #E9ECF1;
-    border-radius: 12px;
-    box-shadow: 0 2px 10px rgba(16,24,40,.025);
+    border: 1px solid #F0E5EB;
+    border-radius: 13px;
+    box-shadow: 0 3px 8px rgba(117, 74, 94, .045), 0 10px 24px rgba(117, 74, 94, .055);
 }
-.kpi { padding: 16px 18px; margin-bottom: 10px; }
+.kpi { padding: 16px 18px; margin-bottom: 10px; transition: box-shadow .18s ease, transform .18s ease; }
+.card:hover, .kpi:hover, .chip:hover, .pc:hover, .scn:hover { box-shadow: 0 5px 12px rgba(117,74,94,.07), 0 14px 28px rgba(117,74,94,.09); transform: translateY(-1px); }
 .kpi .v { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
 .kpi .l { font-size: .82rem; color: #6E6E73; margin-top: 2px; }
 .kpi .bar { width: 28px; height: 4px; border-radius: 4px; margin-bottom: 10px; }
@@ -159,14 +160,14 @@ html, body, .stApp, [class*="css"] {
 .scn .v { font-size: 1.5rem; font-weight: 800; margin-top: 10px; }
 
 .take {
-    background: #EAF3FE; border-left: 4px solid #0071E3; color: #0B3B73;
+    background: #FFF2F6; border-left: 4px solid #C96F86; color: #654252;
     border-radius: 14px; padding: 12px 16px; margin: 12px 0 4px; font-size: .97rem;
 }
-.take b { font-weight: 800; color: #0058B3; }
+.take b { font-weight: 700; color: #A94F70; }
 
 /* ---- Charts as cards ---- */
 [data-testid="stImage"] img {
-    background: #FFFFFF; border: 1px solid #EEF0F3; border-radius: 10px;
+    background: #FFFFFF; border: 1px solid #F0E5EB; border-radius: 10px;
     box-shadow: none; padding: 4px; max-width: 100%;
 }
 .comp-legend {
@@ -177,10 +178,10 @@ html, body, .stApp, [class*="css"] {
 
 /* ---- Buttons ---- */
 .stButton > button, .stDownloadButton > button {
-    border-radius: 999px; border: 1px solid #B8D2F2; color: #0071E3;
+    border-radius: 999px; border: 1px solid #E6B9C9; color: #A94F70;
     background: #FFFFFF; font-weight: 600;
 }
-.stDownloadButton > button:hover { border-color: #0071E3; }
+.stDownloadButton > button:hover { border-color: #B85C7A; }
 </style>
 """,
     unsafe_allow_html=True,
