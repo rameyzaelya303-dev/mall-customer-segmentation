@@ -225,12 +225,16 @@ html, body, .stApp, [class*="css"] {
     background: var(--surface); border: 1px solid var(--hairline);
     border-left: 3px solid var(--c); border-radius: 12px; box-shadow: var(--shadow);
 }
-.chip .k {
-    font-size: .68rem; font-weight: 700; color: #8A7881;
-    text-transform: uppercase; letter-spacing: .08em;
-}
+.chip .k { font-size: .78rem; font-weight: 600; color: #8A7881; }
 .chip .t { font-size: 1rem; font-weight: 680; margin: 6px 0 3px; color: #40363A; }
 .chip .s { font-size: .79rem; color: #766C6A; line-height: 1.4; }
+
+/* Key insights: loose, flowing items rather than a card grid */
+.insights { display: flex; flex-wrap: wrap; gap: 14px 38px; margin: 2px 0 6px; }
+.ins { border-left: 3px solid var(--c); padding: 1px 0 1px 12px; }
+.ins .k { font-size: .8rem; font-weight: 600; color: #8A7881; }
+.ins .t { font-size: 1.02rem; font-weight: 650; color: #40363A; margin: 2px 0 1px; }
+.ins .s { font-size: .8rem; color: #766C6A; }
 
 /* Persona cards keep a distinct color per cluster */
 .pc {
@@ -246,11 +250,10 @@ html, body, .stApp, [class*="css"] {
 }
 .pc .m { font-size: .75rem; color: #766C6A; margin-top: 4px; padding-left: 18px; }
 .pc .st {
-    display: flex; flex-wrap: wrap; gap: 26px; margin: 13px 0 11px;
-    padding: 11px 0; border-top: 1px solid #F1EBEE; border-bottom: 1px solid #F1EBEE;
+    display: flex; flex-wrap: wrap; gap: 26px; margin: 12px 0 9px;
 }
 .pc .st b { display: block; font-size: 1.22rem; font-weight: 700; color: #66515A; line-height: 1.15; }
-.pc .st span { font-size: .7rem; color: #766C6A; text-transform: uppercase; letter-spacing: .05em; }
+.pc .st span { font-size: .76rem; color: #766C6A; }
 .pc .d { font-size: .85rem; line-height: 1.55; color: #51464A; }
 
 .scn {
@@ -268,9 +271,9 @@ html, body, .stApp, [class*="css"] {
 
 /* Takeaway callout */
 .take {
-    background: #FCF6F9; border: 1px solid #F3E4EB;
-    border-left: 4px solid #C87596; border-radius: 10px;
-    color: #51464A; padding: 11px 16px; margin: 14px 0 10px;
+    background: transparent; border: 0; border-left: 4px solid #C87596;
+    border-radius: 0; box-shadow: none;
+    color: #51464A; padding: 6px 0 6px 15px; margin: 14px 0 10px;
     font-size: .9rem; line-height: 1.55;
 }
 .take b { font-weight: 680; color: #493944; }
@@ -385,24 +388,24 @@ def show(fig):
 # PERSONA
 # =============================================================================
 PERSONA = {
-    ("High", "High"): ("VIP Shopper", "High income and high spending make this a valuable customer group. Premium rewards and early access may appeal to them.",
-                       ""),
-    ("High", "Mid"): ("Affluent Moderate", "They have high income but spend at a moderate level. Curated bundles may encourage more visits.",
-                      ""),
-    ("High", "Low"): ("Careful Saver", "They have high income but spend less at the mall. Relevant, personalized offers may bring them in more often.",
-                      ""),
-    ("Mid", "High"): ("Trendy Spender", "They spend actively despite a moderate income. Seasonal deals and cashback may interest them.",
-                      ""),
-    ("Mid", "Mid"): ("Everyday Shopper", "Their income and spending are both moderate. Regular offers and reward points can help maintain engagement.",
+    ("High", "High"): ("VIP Shopper", "High earners who also spend freely. The most valuable group to keep close.",
                      ""),
-    ("Mid", "Low"): ("Selective Buyer", "They have moderate income but spend less. Targeted vouchers may encourage more frequent purchases.",
-                     ""),
-    ("Low", "High"): ("Enthusiastic Shopper", "They spend actively despite a lower income. Affordable deals and flash sales may suit them.",
-                      ""),
-    ("Low", "Mid"): ("Budget Regular", "They have lower income and moderate spending. Budget-friendly bundles may be a good fit.",
-                     ""),
-    ("Low", "Low"): ("Frugal Shopper", "They have lower income and spend less. Small vouchers and clearance offers may encourage occasional visits.",
-                     ""),
+    ("High", "Mid"): ("Affluent Moderate", "Plenty of room in the budget, yet spending stays measured. A well-chosen bundle could nudge them up.",
+                    ""),
+    ("High", "Low"): ("Careful Saver", "Comfortable incomes, but they rarely open their wallets here. Offers have to feel personal to bring them back.",
+                    ""),
+    ("Mid", "High"): ("Trendy Spender", "They spend more than their income suggests, usually on what's new. Seasonal deals and cashback fit well.",
+                    ""),
+    ("Mid", "Mid"): ("Everyday Shopper", "The steady middle: average income, average spending. Reward points are enough to keep them engaged.",
+                   ""),
+    ("Mid", "Low"): ("Selective Buyer", "Moderate income and picky spending. They buy when a voucher gives them a clear reason.",
+                   ""),
+    ("Low", "High"): ("Enthusiastic Shopper", "Smaller budgets, big appetite for shopping. Flash sales and affordable picks suit them.",
+                    ""),
+    ("Low", "Mid"): ("Budget Regular", "They shop regularly but watch the price, so budget-friendly bundles work best.",
+                   ""),
+    ("Low", "Low"): ("Frugal Shopper", "Limited budgets and few purchases. Clearance racks and small vouchers are their draw.",
+                   ""),
 }
 
 
@@ -581,9 +584,14 @@ def cluster_report(df, col, centroid=False):
         chips.append(("Youngest", young, f"Average age {info[young]['age']:.0f}"))
 
         stitle("Key insights")
-        cols = st.columns(len(chips))
-        for c, (k, cid, sub) in zip(cols, chips):
-            chip(c, k, info[cid]["name"], sub, info[cid]["color"])
+        st.markdown(
+            '<div class="insights">' + "".join(
+                f'<div class="ins" style="--c:{info[cid]["color"]}"><div class="k">{k}</div>'
+                f'<div class="t">{info[cid]["name"]}</div><div class="s">{sub}</div></div>'
+                for k, cid, sub in chips
+            ) + '</div>',
+            unsafe_allow_html=True,
+        )
 
     # ---- Persona cards ----
     stitle("Customer personas")
