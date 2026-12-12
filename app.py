@@ -95,130 +95,216 @@ plt.rcParams.update(
 st.markdown(
     """
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
 :root {
     --ink: #332B2D;
+    --ink-2: #51464A;
     --muted: #766C6A;
-    --hairline: #ECE5E7;
+    --hairline: #ECE6EA;
     --surface: #FFFFFF;
-    --canvas: #FFFEFE;
-}
-html, body, .stApp, [class*="css"] {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-    color: var(--ink);
-}
-.stApp { background: var(--canvas); }
-[data-testid="stHeader"] { background: transparent; }
-[data-testid="stMainBlockContainer"] {
-    max-width: 1260px;
-    padding-top: 1.5rem;
-    padding-bottom: 3rem;
+    --canvas: #FBFAFC;
+    --accent: #C87596;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(60, 40, 52, .04), 0 4px 14px rgba(60, 40, 52, .035);
 }
 
-/* Light, quiet sidebar */
-[data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {
-    background: #FCF8FA;
+/* ---------- Base ---------- */
+html, body, .stApp, [class*="css"] {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
 }
-[data-testid="stSidebar"] { border-right: 1px solid #F0E8EC; }
+.stApp { background: var(--canvas); }
+#MainMenu, footer { visibility: hidden; }
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stMainBlockContainer"] {
+    max-width: 1240px;
+    padding-top: 1.6rem;
+    padding-bottom: 4rem;
+}
+
+/* ---------- Sidebar ---------- */
+[data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {
+    background: #F8F5F9;
+}
+[data-testid="stSidebar"] { border-right: 1px solid #EFE8EE; }
+[data-testid="stSidebar"] .brand {
+    display: flex; align-items: center; gap: 10px; margin: 2px 0 6px;
+}
+[data-testid="stSidebar"] .brand .logo {
+    width: 34px; height: 34px; border-radius: 10px; display: flex;
+    align-items: center; justify-content: center; font-size: 1.05rem;
+    background: linear-gradient(135deg, #F3D3DF 0%, #D6E5F4 100%);
+    border: 1px solid #FFFFFF; box-shadow: 0 1px 4px rgba(60, 40, 52, .08);
+}
+[data-testid="stSidebar"] .brand .nm {
+    font-size: 1.02rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15;
+}
+[data-testid="stSidebar"] .brand .sb {
+    font-size: .68rem; color: #927C85; letter-spacing: .1em;
+    text-transform: uppercase; font-weight: 600;
+}
 [data-testid="stSidebar"] .eyebrow {
-    color: #927C85; font-size: .68rem; font-weight: 700;
-    letter-spacing: .12em; text-transform: uppercase; margin-bottom: 5px;
+    color: #927C85; font-size: .66rem; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase; margin: 18px 0 7px;
+}
+[data-testid="stSidebar"] .meta {
+    display: inline-flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;
+}
+[data-testid="stSidebar"] .meta span {
+    font-size: .72rem; color: #5D4F55; background: #FFFFFF;
+    border: 1px solid #EBE3E8; border-radius: 999px; padding: 2px 9px;
 }
 [data-testid="stSidebar"] [data-testid="stFileUploader"] section {
     background: #FFFFFF; border: 1px dashed #DDCFD5; border-radius: 12px;
 }
 [data-testid="stSidebar"] [data-baseweb="select"] > div,
 [data-testid="stSidebar"] input { background: #FFFFFF !important; }
+
+/* Navigation as a clean list instead of radio dots */
+[data-testid="stSidebar"] [role="radiogroup"] { gap: 3px; }
 [data-testid="stSidebar"] [role="radiogroup"] label {
-    border-radius: 9px; padding: .28rem .45rem;
+    border-radius: 10px; padding: .45rem .7rem; margin: 0;
+    border: 1px solid transparent; width: 100%;
+    transition: background .15s ease, border-color .15s ease;
 }
-[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #F5EDF1; }
+[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child { display: none; }
+[data-testid="stSidebar"] [role="radiogroup"] label p {
+    font-size: .88rem; font-weight: 500; color: #51464A;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #F1EAF0; }
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+    background: #FFFFFF; border-color: #EADDE4;
+    box-shadow: 0 1px 3px rgba(60, 40, 52, .06);
+    border-left: 3px solid var(--accent);
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {
+    color: #332B2D; font-weight: 650;
+}
 
-/* Clear heading hierarchy; page subtitles are intentionally not rendered. */
+/* ---------- Page header ---------- */
+.crumb {
+    display: flex; align-items: center; gap: 8px;
+    font-size: .74rem; font-weight: 600; letter-spacing: .04em;
+    color: #8A7881; margin-bottom: .35rem; text-transform: uppercase;
+}
+.crumb .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.crumb .sep { color: #D8CCD2; }
 [data-testid="stMainBlockContainer"] h1 {
-    color: #332B2D; font-size: 2.05rem; font-weight: 680;
-    letter-spacing: -.04em; line-height: 1.16; margin: 0 0 .7rem 0;
-}
-.stitle {
-    font-size: 1.18rem; font-weight: 680; letter-spacing: -.025em;
-    margin: 2rem 0 .9rem 0; color: #40363A;
-    padding: 0 0 .58rem 0; border-bottom: 1px solid var(--hairline);
+    color: #332B2D; font-size: 2.05rem; font-weight: 700;
+    letter-spacing: -.04em; line-height: 1.16; margin: 0 0 .5rem 0; padding: 0 0 1.1rem 0;
+    border-bottom: 1px solid var(--hairline);
 }
 
-/* Neutral cards with restrained pastel accents. */
-.kpi {
-    min-height: 108px; padding: 15px 16px 14px; margin: 0 0 9px;
-    background: #FFFFFF; border: 1px solid #EEE7EA; border-radius: 14px;
-    box-shadow: 0 2px 8px rgba(74, 43, 56, .025);
+/* ---------- Section titles ---------- */
+.stitle {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 1.1rem; font-weight: 680; letter-spacing: -.02em;
+    margin: 2.2rem 0 1rem 0; color: #40363A;
 }
-.kpi .bar { width: 25px; height: 4px; border-radius: 8px; margin-bottom: 11px; }
-.kpi .v { font-size: 1.75rem; font-weight: 680; letter-spacing: -.04em; line-height: 1.12; color: #332B2D; }
-.kpi .l { font-size: .79rem; color: #766C6A; margin-top: 6px; line-height: 1.35; }
+.stitle::before {
+    content: ""; width: 4px; height: 18px; border-radius: 4px;
+    background: linear-gradient(180deg, #E7A9BE, #AFCBE8);
+}
+.stitle::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
+
+/* ---------- Cards ---------- */
+.kpi {
+    min-height: 108px; padding: 16px 17px 14px; margin: 0 0 10px;
+    background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius);
+    box-shadow: var(--shadow); transition: transform .15s ease, box-shadow .15s ease;
+}
+.kpi:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(60,40,52,.05), 0 8px 20px rgba(60,40,52,.05); }
+.kpi .bar { width: 26px; height: 4px; border-radius: 8px; margin-bottom: 12px; }
+.kpi .v { font-size: 1.75rem; font-weight: 700; letter-spacing: -.04em; line-height: 1.12; color: #332B2D; }
+.kpi .l { font-size: .78rem; color: #766C6A; margin-top: 6px; line-height: 1.35; }
 
 .chip {
-    min-height: 100px; padding: 12px 13px 13px; margin: 0 0 10px;
-    background: #FFFFFF; border: 1px solid #EEE7EA;
-    border-left: 3px solid var(--c); border-radius: 12px;
-    box-shadow: 0 2px 7px rgba(74, 43, 56, .02);
+    min-height: 100px; padding: 13px 14px 14px; margin: 0 0 10px;
+    background: var(--surface); border: 1px solid var(--hairline);
+    border-left: 3px solid var(--c); border-radius: 12px; box-shadow: var(--shadow);
 }
-.chip .k { font-size: .74rem; font-weight: 650; color: #766C6A; }
-.chip .t { font-size: 1rem; font-weight: 680; margin: 5px 0 3px; color: #40363A; }
+.chip .k {
+    font-size: .68rem; font-weight: 700; color: #8A7881;
+    text-transform: uppercase; letter-spacing: .08em;
+}
+.chip .t { font-size: 1rem; font-weight: 680; margin: 6px 0 3px; color: #40363A; }
 .chip .s { font-size: .79rem; color: #766C6A; line-height: 1.4; }
 
+/* Persona cards keep a distinct color per cluster */
 .pc {
-    padding: 15px 16px 16px 17px; background: #FFFFFF;
-    border: 1px solid #EEE7EA; border-left: 4px solid var(--c);
-    border-radius: 13px; margin: 0 0 14px;
-    box-shadow: 0 2px 8px rgba(74, 43, 56, .025);
+    padding: 16px 17px 17px 18px; background: var(--surface);
+    border: 1px solid var(--hairline); border-left: 5px solid var(--c);
+    border-radius: 14px; margin: 0 0 14px; box-shadow: var(--shadow);
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--c) 11%, white) 0%, white 62px);
 }
-.pc .n { font-size: 1.06rem; font-weight: 680; color: #40363A; }
-.pc .m { font-size: .76rem; color: #766C6A; margin-top: 4px; }
+.pc .n { font-size: 1.08rem; font-weight: 700; color: #40363A; display: flex; align-items: center; gap: 8px; }
+.pc .n::before {
+    content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 28%, white);
+}
+.pc .m { font-size: .75rem; color: #766C6A; margin-top: 4px; padding-left: 18px; }
 .pc .st {
-    display: flex; flex-wrap: wrap; gap: 23px; margin: 12px 0 10px;
+    display: flex; flex-wrap: wrap; gap: 26px; margin: 13px 0 11px;
     padding: 11px 0; border-top: 1px solid #F1EBEE; border-bottom: 1px solid #F1EBEE;
 }
-.pc .st b { display: block; font-size: 1.24rem; font-weight: 680; color: #66515A; line-height: 1.15; }
-.pc .st span { font-size: .72rem; color: #766C6A; }
-.pc .d { font-size: .85rem; line-height: 1.5; color: #51464A; }
+.pc .st b { display: block; font-size: 1.22rem; font-weight: 700; color: #66515A; line-height: 1.15; }
+.pc .st span { font-size: .7rem; color: #766C6A; text-transform: uppercase; letter-spacing: .05em; }
+.pc .d { font-size: .85rem; line-height: 1.55; color: #51464A; }
 
 .scn {
-    min-height: 128px; padding: 13px 14px 14px; background: #FFFFFF;
-    border: 1px solid #EEE7EA; border-top: 3px solid var(--c);
-    border-radius: 12px; box-shadow: 0 2px 8px rgba(74, 43, 56, .02);
+    min-height: 132px; padding: 14px 15px 15px; background: var(--surface);
+    border: 1px solid var(--hairline); border-top: 3px solid var(--c);
+    border-radius: 12px; box-shadow: var(--shadow);
 }
 .scn .k { display: inline-flex; align-items: center; justify-content: center;
-    min-width: 27px; height: 22px; padding: 0 6px; border-radius: 6px;
-    background: color-mix(in srgb, var(--c) 25%, white); font-size: .7rem;
+    min-width: 27px; height: 22px; padding: 0 7px; border-radius: 6px;
+    background: color-mix(in srgb, var(--c) 28%, white); font-size: .7rem;
     font-weight: 750; color: #51464A; }
-.scn .t { font-size: .98rem; font-weight: 680; margin: 8px 0 5px; color: #40363A; }
-.scn .s { font-size: .77rem; color: #766C6A; line-height: 1.43; }
-.scn .v { font-size: 1.22rem; font-weight: 680; margin-top: 9px; }
+.scn .t { font-size: .98rem; font-weight: 680; margin: 9px 0 5px; color: #40363A; }
+.scn .s { font-size: .77rem; color: #766C6A; line-height: 1.45; }
+.scn .v { font-size: 1.22rem; font-weight: 700; margin-top: 10px; }
 
-/* Notes stay transparent, with only a strong left rule. */
+/* Takeaway callout */
 .take {
-    background: transparent; border: 0; border-left: 4px solid #C87596;
-    color: #51464A; border-radius: 0; padding: 8px 0 8px 15px;
-    margin: 14px 0 9px; font-size: .9rem; line-height: 1.55; box-shadow: none;
+    background: #FCF6F9; border: 1px solid #F3E4EB;
+    border-left: 4px solid #C87596; border-radius: 10px;
+    color: #51464A; padding: 11px 16px; margin: 14px 0 10px;
+    font-size: .9rem; line-height: 1.55;
 }
 .take b { font-weight: 680; color: #493944; }
 
+/* ---------- Charts as cards ---------- */
 [data-testid="stPlotlyChart"], [data-testid="stPyplot"] { border-radius: 12px; }
-[data-testid="stImage"] img { background: transparent; border: 0; border-radius: 10px; box-shadow: none; padding: 0; max-width: 100%; }
-.comp-legend { font-size: .74rem; line-height: 1.5; color: #555D66; min-height: 58px; padding: 9px 10px; border-top: 1px solid #EEE7EA; }
+[data-testid="stImage"] img {
+    background: #FFFFFF; border: 1px solid var(--hairline); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 10px 12px; box-sizing: border-box; max-width: 100%;
+}
+.comp-legend {
+    font-size: .74rem; line-height: 1.5; color: #555D66; min-height: 58px;
+    padding: 9px 10px; border-top: 1px solid #EEE7EA;
+}
 .comp-legend span { display: inline-block; margin: 1px 8px 2px 0; white-space: nowrap; }
 
-/* Rounded, quiet controls across the app. */
+/* ---------- Controls ---------- */
 .stButton > button, .stDownloadButton > button {
-    border-radius: 9px; border: 1px solid #DED3D8; color: #493944;
-    background: #FFFFFF; font-weight: 620; padding: .42rem .85rem;
-    transition: border-color .15s ease, background .15s ease;
+    border-radius: 10px; border: 1px solid #DED3D8; color: #493944;
+    background: #FFFFFF; font-weight: 620; padding: .5rem 1rem;
+    box-shadow: 0 1px 2px rgba(60, 40, 52, .04);
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
 }
 .stButton > button:hover, .stDownloadButton > button:hover {
-    border-color: #C87596; color: #493944; background: #FFFAFC;
+    border-color: #C87596; color: #493944; background: #FFFAFC; transform: translateY(-1px);
 }
 [data-baseweb="select"] > div, [data-baseweb="input"] > div,
-[data-baseweb="textarea"] > div { border-radius: 9px !important; }
+[data-baseweb="textarea"] > div { border-radius: 10px !important; }
 [data-testid="stSlider"] [data-baseweb="slider"] { padding-top: .25rem; }
+[data-testid="stSlider"] label p, [data-testid="stSelectbox"] label p,
+[data-testid="stMultiSelect"] label p { font-size: .82rem; font-weight: 600; color: #51464A; }
 [data-testid="stMultiSelect"] [data-baseweb="tag"] { border-radius: 7px; }
+[data-testid="stCaptionContainer"] { color: #8A7881; }
+[data-testid="stAlert"] { border-radius: 12px; }
 
 @media (max-width: 800px) {
     [data-testid="stMainBlockContainer"] { padding-left: 1rem; padding-right: 1rem; }
@@ -230,7 +316,6 @@ html, body, .stApp, [class*="css"] {
 """,
     unsafe_allow_html=True,
 )
-
 
 
 # =============================================================================
@@ -250,8 +335,15 @@ def title_case(text):
 
 
 def header(step, title, sub=None):
-    # Keep the main heading; subtitle text is intentionally omitted on every page.
-    # step and sub remain in the signature so existing page calls stay unchanged.
+    # Breadcrumb + main heading; subtitle text is intentionally omitted on every page.
+    # sub remains in the signature so existing page calls stay unchanged.
+    num = "".join(ch for ch in str(step) if ch.isdigit())
+    crumb = f"Step {num} of 6" if num else str(step)
+    st.markdown(
+        f'<div class="crumb"><span class="dot"></span>Mall Customer Segmentation'
+        f'<span class="sep">/</span>{crumb}</div>',
+        unsafe_allow_html=True,
+    )
     st.title(title_case(title))
 
 
@@ -277,6 +369,10 @@ def chip(col, key, title, sub, color):
         f'<div class="t">{title}</div><div class="s">{sub}</div></div>',
         unsafe_allow_html=True,
     )
+
+
+def side_label(text):
+    st.sidebar.markdown(f'<div class="eyebrow">{text}</div>', unsafe_allow_html=True)
 
 
 def show(fig):
@@ -561,11 +657,15 @@ def cluster_report(df, col, centroid=False):
 # =============================================================================
 # SIDEBAR + DATA
 # =============================================================================
-st.sidebar.markdown('<div class="eyebrow">Customer analytics</div>'
-                    '<div style="font-size:1.25rem;font-weight:800;letter-spacing:-0.03em;margin-bottom:10px">'
-                    'Mall Segmentation</div>', unsafe_allow_html=True)
+st.sidebar.markdown(
+    '<div class="brand"><div class="logo">📊</div>'
+    '<div><div class="sb">Customer analytics</div>'
+    '<div class="nm">Mall Segmentation</div></div></div>',
+    unsafe_allow_html=True,
+)
 
-upload = st.sidebar.file_uploader("Upload Mall_Customers.csv", type="csv")
+side_label("Dataset")
+upload = st.sidebar.file_uploader("Upload Mall_Customers.csv", type="csv", label_visibility="collapsed")
 sumber = upload if upload is not None else "Mall_Customers.csv"
 
 try:
@@ -581,16 +681,21 @@ if df.empty:
     st.error("The dataset is empty.")
     st.stop()
 
+st.sidebar.markdown(
+    f'<div class="meta"><span>{len(df):,} rows</span><span>{df.shape[1]} columns</span></div>',
+    unsafe_allow_html=True,
+)
+
 scenarios = build_scenarios(df)
 X4 = scenarios["S4"]
 
+side_label("Navigate")
 halaman = st.sidebar.radio(
     "Page",
     ["1. Data & EDA", "2. Feature Engineering", "3. K-Means",
      "4. Hierarchical", "5. DBSCAN", "6. Model Comparison"],
     label_visibility="collapsed",
 )
-st.sidebar.caption("DMV Final Project B · Kayla · Tazkira · Rameyza")
 
 # =============================================================================
 # 1. EDA
@@ -757,6 +862,7 @@ elif halaman.startswith("2."):
 elif halaman.startswith("3."):
     header("Step 3", "K-Means")
 
+    side_label("Parameters")
     k_min, k_max = st.sidebar.slider("k range", 2, 12, (2, 10))
     hasil = kmeans_grid(scenarios, k_min, k_max)
 
@@ -820,6 +926,7 @@ elif halaman.startswith("3."):
 elif halaman.startswith("4."):
     header("Step 4", "Hierarchical")
 
+    side_label("Parameters")
     p = st.sidebar.slider("Dendrogram leaves", 5, 40, 20)
     garis = st.sidebar.slider("Cut-off distance", 1.0, 20.0, 7.0, .5)
 
@@ -908,6 +1015,7 @@ elif halaman.startswith("5."):
 else:
     header("Step 6", "Model Comparison")
 
+    side_label("Parameters")
     k = st.sidebar.slider("k (K-Means & Hierarchical)", 2, 10, 5)
     eps = st.sidebar.slider("eps (DBSCAN)", 0.1, 1.0, 0.3, 0.05)
     ms = st.sidebar.slider("min_samples (DBSCAN)", 3, 12, 7)
@@ -969,3 +1077,9 @@ else:
         chip(cols[2], "Calinski-Harabasz", best_ch, f"{res[best_ch]['CH']:.0f}", MODEL_PALETTE[best_ch])
 
     takeaway("For marketing, <b>K-Means with k = 5</b> is the most practical: clear segments, no noise.")
+
+# =============================================================================
+# FOOTER
+# =============================================================================
+st.sidebar.markdown('<div class="eyebrow">About</div>', unsafe_allow_html=True)
+st.sidebar.caption("DMV Final Project B · Kayla · Tazkira · Rameyza")
