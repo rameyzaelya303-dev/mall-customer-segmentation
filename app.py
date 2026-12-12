@@ -102,12 +102,12 @@ html, body, .stApp, [class*="css"] {
     color: #382D35;
 }
 .stApp {
-    background: #FFFCFD;
+    background: #FFFEFE;
 }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] {
-    max-width: 1120px;
-    padding-top: 2.1rem;
+    max-width: 1240px;
+    padding-top: 2.7rem;
     padding-bottom: 3.2rem;
 }
 [data-testid="stSidebar"] {
@@ -557,112 +557,123 @@ st.sidebar.caption("DMV Final Project B · Kayla · Tazkira · Rameyza")
 # 1. EDA
 # =============================================================================
 if halaman.startswith("1."):
-    header("Step 1", "Data & EDA", "A quick look at who the customers are.")
-
-    c = st.columns(5)
-    kpi(c[0], "Customers", len(df), BLUE)
-    kpi(c[1], "Avg age", f"{df['Age'].mean():.0f}", PURPLE)
-    kpi(c[2], "Avg income", f"${df['Income'].mean():.0f}k", ORANGE)
-    kpi(c[3], "Avg spending score", f"{df['Spending'].mean():.0f}/100", TEAL)
-    kpi(c[4], "Female", f"{(df['Gender'] == 'Female').mean():.0%}", RED)
-
+    # Editorial opening: a large narrative headline beside a compact data snapshot.
+    total = len(df)
+    avg_age = df["Age"].mean()
+    avg_income = df["Income"].mean()
+    avg_spend = df["Spending"].mean()
+    female_share = (df["Gender"] == "Female").mean()
     miss, dup = int(df.isna().sum().sum()), int(df.duplicated().sum())
-    takeaway("Data is <b>clean</b>: no missing values or duplicates." if miss == 0 and dup == 0
-             else f"Found <b>{miss}</b> missing values and <b>{dup}</b> duplicates.")
 
-    # Distributions
-    stitle("Distributions")
-    fig, axes = plt.subplots(1, 3, figsize=(12, 2.9))
-    for ax, k in zip(axes, FITUR):
-        sns.histplot(df[k], kde=True, color=C_FITUR[k], edgecolor="white", ax=ax)
-        ax.set_title(f"{k} · skew {df[k].skew():.2f}")
+    hero_l, hero_r = st.columns([1.65, 1], gap="large")
+    with hero_l:
+        st.markdown('<div class="eyebrow">FIELD NOTES / 01 — THE AUDIENCE</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ptitle" style="font-size:3.35rem;max-width:620px">Getting to know<br>the customers.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="psub" style="margin: .9rem 0 1.3rem">Before building segments, let’s understand the people behind the shopping patterns — their age, income, spending habits, and how these variables relate.</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="font-size:.78rem;color:#A65E7C;letter-spacing:.1em;font-weight:700">DATASET STATUS</div><div style="font:600 1.05rem Lato;color:#493944;margin-top:5px">{"Clean and ready to explore" if miss == 0 and dup == 0 else "Needs a closer data check"}</div>', unsafe_allow_html=True)
+    with hero_r:
+        st.markdown('<div style="border-left:1px solid #E8DCE2;padding:5px 0 8px 22px;margin-top:12px">', unsafe_allow_html=True)
+        st.markdown('<div class="eyebrow">AT A GLANCE</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="font:600 3.1rem Georgia;color:#493744;line-height:1.1">{total:,}</div><div style="font-size:.85rem;color:#766C6A;margin-bottom:20px">customers in the dataset</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px 12px"><div><div style="font-size:.7rem;color:#9A7A89;letter-spacing:.08em">AVERAGE AGE</div><div style="font-size:1.55rem;font-weight:700">{avg_age:.0f}</div></div><div><div style="font-size:.7rem;color:#9A7A89;letter-spacing:.08em">AVG. INCOME</div><div style="font-size:1.55rem;font-weight:700">${avg_income:.0f}k</div></div><div><div style="font-size:.7rem;color:#9A7A89;letter-spacing:.08em">AVG. SPENDING</div><div style="font-size:1.55rem;font-weight:700">{avg_spend:.0f}<span style="font-size:.8rem;color:#766C6A"> / 100</span></div></div><div><div style="font-size:.7rem;color:#9A7A89;letter-spacing:.08em">FEMALE SHARE</div><div style="font-size:1.55rem;font-weight:700">{female_share:.0%}</div></div></div>', unsafe_allow_html=True)
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    st.markdown('<div style="height:1px;background:#EADFE3;margin:24px 0 30px"></div>', unsafe_allow_html=True)
+
+    # Distribution gets the full visual stage rather than three equal dashboard cards.
+    st.markdown('<div class="eyebrow">01 / THE SHAPE OF THE DATA</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.8rem Georgia;color:#493944;margin-bottom:4px">What does a typical customer look like?</div>', unsafe_allow_html=True)
+    st.markdown('<div style="color:#766C6A;font-size:.92rem;margin-bottom:12px">The spread of age, annual income, and spending score across all customers.</div>', unsafe_allow_html=True)
+    fig, axes = plt.subplots(1, 3, figsize=(13, 3.5))
+    for ax, feature in zip(axes, FITUR):
+        sns.histplot(df[feature], kde=True, color=C_FITUR[feature], edgecolor="white", ax=ax)
+        ax.set_title(feature, loc="left", fontsize=11, pad=12)
         ax.set_xlabel("")
-    plt.tight_layout()
+        ax.set_ylabel("Customers" if feature == "Age" else "")
+    plt.tight_layout(w_pad=2.5)
     show(fig)
 
-    # Outliers
-    stitle("Outliers")
-    fig, axes = plt.subplots(1, 3, figsize=(12, 2.1))
-    notes = []
-    for ax, k in zip(axes, FITUR):
-        sns.boxplot(x=df[k], color=C_FITUR[k], ax=ax, fliersize=4, linecolor=INK, linewidth=1)
-        q1, q3 = df[k].quantile([.25, .75])
-        iqr = q3 - q1
-        n_out = int(((df[k] < q1 - 1.5 * iqr) | (df[k] > q3 + 1.5 * iqr)).sum())
-        ax.set_title(f"{k} · {n_out} outliers")
-        ax.set_xlabel("")
-        if n_out:
-            notes.append(f"{k} ({n_out})")
-    plt.tight_layout()
-    show(fig)
-    takeaway(f"Outliers in <b>{', '.join(notes)}</b>: high earners, so they are kept." if notes
-             else "<b>No outliers</b> detected.")
-
-    # Gender
-    stitle("Gender")
-    g1, g2, g3 = st.columns([1, 2, 2])
-    with g1:
-        fig, ax = plt.subplots(figsize=(2.4, 2.5))
-        cnt = df["Gender"].value_counts()
-        ax.pie(cnt, labels=cnt.index, colors=[GENDER_PALETTE.get(g, GRAY) for g in cnt.index],
-               autopct="%1.0f%%", wedgeprops=dict(width=.42, edgecolor="white", linewidth=2),
-               textprops=dict(weight="bold"))
+    st.markdown('<div style="height:1px;background:#EADFE3;margin:24px 0 26px"></div>', unsafe_allow_html=True)
+    # Two-column editorial spread: outlier commentary beside compact boxplots.
+    out_l, out_r = st.columns([.85, 1.7], gap="large")
+    with out_l:
+        st.markdown('<div class="eyebrow">02 / LOOKING CLOSER</div>', unsafe_allow_html=True)
+        st.markdown('<div style="font:600 1.65rem Georgia;color:#493944;line-height:1.2">A few customers sit far from the middle.</div>', unsafe_allow_html=True)
+        notes = []
+        for feature in FITUR:
+            q1, q3 = df[feature].quantile([.25, .75]); iqr = q3-q1
+            n_out = int(((df[feature] < q1-1.5*iqr) | (df[feature] > q3+1.5*iqr)).sum())
+            if n_out: notes.append(f"{feature}: {n_out}")
+        st.markdown('<p style="color:#766C6A;line-height:1.6">Outliers are reviewed, not automatically removed. Unusually high values may represent genuine high-income or high-spending customers.</p>', unsafe_allow_html=True)
+        st.markdown(f'<div style="font-size:.82rem;color:#A65E7C;font-weight:700;letter-spacing:.04em">{(" · ".join(notes)) if notes else "NO OUTLIERS DETECTED"}</div>', unsafe_allow_html=True)
+    with out_r:
+        fig, axes = plt.subplots(1, 3, figsize=(8.5, 2.45))
+        for ax, feature in zip(axes, FITUR):
+            sns.boxplot(x=df[feature], color=C_FITUR[feature], ax=ax, fliersize=3, linecolor=INK, linewidth=1)
+            ax.set_title(feature, loc="left", fontsize=10)
+            ax.set_xlabel("")
+        plt.tight_layout()
         show(fig)
-    with g2:
-        fig, ax = plt.subplots(figsize=(4.0, 2.5))
+
+    st.markdown('<div style="height:1px;background:#EADFE3;margin:24px 0 26px"></div>', unsafe_allow_html=True)
+    # Gender section: one large chart, with the statistical reading in a narrow rail.
+    gen_l, gen_r = st.columns([1.65, 1], gap="large")
+    with gen_l:
+        st.markdown('<div class="eyebrow">03 / CUSTOMER PROFILE</div>', unsafe_allow_html=True)
+        st.markdown('<div style="font:600 1.7rem Georgia;color:#493944">Does gender change the picture?</div>', unsafe_allow_html=True)
+        fig, ax = plt.subplots(figsize=(7.2, 3.0))
         gm = df.groupby("Gender")[FITUR].mean().T
-        gm.plot.bar(ax=ax, color=[GENDER_PALETTE.get(g, GRAY) for g in gm.columns], rot=0, width=.7)
-        for cont in ax.containers:
-            ax.bar_label(cont, fmt="%.0f", padding=2, fontsize=8.5, fontweight="bold")
-        ax.set_title("Average by gender")
-        ax.set_xlabel("")
-        ax.legend(title="")
-        show(fig)
-    with g3:
-        male, female = df[df["Gender"] == "Male"], df[df["Gender"] == "Female"]
-        pv = {k: mannwhitneyu(male[k], female[k], alternative="two-sided").pvalue for k in FITUR}
-        fig, ax = plt.subplots(figsize=(3.8, 2.5))
-        bars = ax.bar(pv.keys(), pv.values(), color=[C_FITUR[k] for k in pv], width=.6)
-        ax.axhline(.05, color=RED, ls="--", lw=1.2)
-        ax.text(2.45, .07, "α = 0.05", color=RED, ha="right", fontsize=9, fontweight="bold")
-        ax.bar_label(bars, fmt="%.2f", padding=2, fontweight="bold")
-        ax.set_ylim(0, 1)
-        ax.set_title("Mann-Whitney p-value")
-        show(fig)
-    if all(p > .05 for p in pv.values()):
-        takeaway("<b>No significant gender difference</b> (all p > 0.05), so gender is a weak segmentation basis.")
+        gm.plot.bar(ax=ax, color=[GENDER_PALETTE.get(g, GRAY) for g in gm.columns], rot=0, width=.68)
+        for cont in ax.containers: ax.bar_label(cont, fmt="%.0f", padding=2, fontsize=8)
+        ax.set_xlabel(""); ax.set_ylabel("Average value"); ax.legend(title="")
+        plt.tight_layout(); show(fig)
+    with gen_r:
+        cnt = df["Gender"].value_counts()
+        fig, ax = plt.subplots(figsize=(3.3, 2.7))
+        ax.pie(cnt, labels=cnt.index, colors=[GENDER_PALETTE.get(g, GRAY) for g in cnt.index], autopct="%1.0f%%", startangle=90, wedgeprops=dict(width=.38, edgecolor="white", linewidth=2), textprops=dict(weight="bold", fontsize=9))
+        ax.set_title("Customer mix", loc="left", fontsize=10)
+        plt.tight_layout(); show(fig)
+        pv = {feature: mannwhitneyu(df.loc[df.Gender == "Male", feature], df.loc[df.Gender == "Female", feature], alternative="two-sided").pvalue for feature in FITUR}
+        st.markdown('<div style="font-size:.72rem;letter-spacing:.08em;color:#A65E7C;font-weight:700;margin-top:5px">MANN–WHITNEY TEST</div>', unsafe_allow_html=True)
+        for feature, value in pv.items():
+            st.markdown(f'<div style="display:flex;justify-content:space-between;border-bottom:1px solid #F0E7EB;padding:5px 0;font-size:.88rem"><span>{feature}</span><b>p = {value:.3f}</b></div>', unsafe_allow_html=True)
+    if all(value > .05 for value in pv.values()):
+        takeaway("No significant gender difference was found across these features (all p > 0.05). Gender may be a weak basis for segmentation.")
 
-    # Age group
-    stitle("Age groups")
+    st.markdown('<div style="height:1px;background:#EADFE3;margin:24px 0 26px"></div>', unsafe_allow_html=True)
+    # Age-group feature story.
+    age_l, age_r = st.columns([.8, 1.8], gap="large")
     ag = df.groupby("Age_group", observed=True)[["Income", "Spending"]].mean()
-    fig, ax = plt.subplots(figsize=(6.4, 2.5))
-    ag.plot.bar(ax=ax, color=[C_FITUR["Income"], C_FITUR["Spending"]], rot=0, width=.7)
-    for cont in ax.containers:
-        ax.bar_label(cont, fmt="%.0f", padding=2, fontweight="bold")
-    ax.set_xlabel("")
-    ax.legend(title="")
-    show(fig)
     top_age, low_age = ag["Spending"].idxmax(), ag["Spending"].idxmin()
-    takeaway(f"Age <b>{top_age}</b> has the highest spending score (<b>{ag.loc[top_age, 'Spending']:.0f}/100</b>); "
-             f"<b>{low_age}</b> has the lowest (<b>{ag.loc[low_age, 'Spending']:.0f}/100</b>).")
+    with age_l:
+        st.markdown('<div class="eyebrow">04 / AGE & BEHAVIOUR</div>', unsafe_allow_html=True)
+        st.markdown('<div style="font:600 1.65rem Georgia;color:#493944;line-height:1.2">Age tells part of the story.</div>', unsafe_allow_html=True)
+        st.markdown(f'<p style="color:#766C6A;line-height:1.6">The <b>{top_age}</b> group has the highest average spending score at <b>{ag.loc[top_age, "Spending"]:.0f}/100</b>. The lowest is <b>{low_age}</b>.</p>', unsafe_allow_html=True)
+    with age_r:
+        fig, ax = plt.subplots(figsize=(8.0, 3.0))
+        ag.plot.bar(ax=ax, color=[C_FITUR["Income"], C_FITUR["Spending"]], rot=0, width=.7)
+        for cont in ax.containers: ax.bar_label(cont, fmt="%.0f", padding=2, fontsize=8)
+        ax.set_xlabel(""); ax.set_ylabel("Average value"); ax.legend(title="")
+        plt.tight_layout(); show(fig)
 
-    # Relationships
-    stitle("Relationships")
-    h1, h2 = st.columns([2, 3])
-    with h1:
-        fig, ax = plt.subplots(figsize=(3.2, 2.7))
-        sns.heatmap(df[FITUR].corr(), annot=True, fmt=".2f", cmap="crest", center=0, vmin=-1, vmax=1,
-                    ax=ax, cbar=False, annot_kws=dict(weight="bold"), linewidths=2, linecolor="white")
-        show(fig)
-    with h2:
-        fig, ax = plt.subplots(figsize=(4.6, 2.7))
-        sns.scatterplot(data=df, x="Income", y="Spending", hue="Gender", palette=GENDER_PALETTE,
-                        s=38, edgecolor="white", ax=ax)
-        ax.legend(title="")
-        show(fig)
+    st.markdown('<div style="height:1px;background:#EADFE3;margin:24px 0 26px"></div>', unsafe_allow_html=True)
+    # Closing spread: correlation matrix + a dominant scatter plot.
+    st.markdown('<div class="eyebrow">05 / THE RELATIONSHIP</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.8rem Georgia;color:#493944;margin-bottom:5px">Income alone doesn’t explain spending.</div>', unsafe_allow_html=True)
+    st.markdown('<div style="color:#766C6A;font-size:.92rem;margin-bottom:10px">Customers with similar incomes can still behave very differently — one reason segmentation can be useful.</div>', unsafe_allow_html=True)
+    rel_l, rel_r = st.columns([.8, 2], gap="large")
+    with rel_l:
+        fig, ax = plt.subplots(figsize=(3.0, 2.8))
+        sns.heatmap(df[FITUR].corr(), annot=True, fmt=".2f", cmap="crest", center=0, vmin=-1, vmax=1, ax=ax, cbar=False, annot_kws=dict(weight="bold"), linewidths=2, linecolor="white")
+        ax.set_title("Correlation", loc="left", fontsize=10)
+        plt.tight_layout(); show(fig)
+    with rel_r:
+        fig, ax = plt.subplots(figsize=(7.5, 3.1))
+        sns.scatterplot(data=df, x="Income", y="Spending", hue="Gender", palette=GENDER_PALETTE, s=48, edgecolor="white", linewidth=.5, ax=ax)
+        ax.legend(title="", frameon=False); ax.set_title("Income vs. spending score", loc="left", fontsize=10)
+        plt.tight_layout(); show(fig)
     r_is = df[FITUR].corr().loc["Income", "Spending"]
-    takeaway(f"Income–Spending correlation is only <b>{r_is:.2f}</b>, yet the points form clear groups. "
-             "A good fit for clustering.")
+    takeaway(f"The Income–Spending correlation is <b>{r_is:.2f}</b>. The spread suggests that income by itself does not neatly predict spending behaviour.")
 
 # =============================================================================
 # 2. FEATURE ENGINEERING
