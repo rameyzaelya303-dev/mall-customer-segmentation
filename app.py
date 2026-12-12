@@ -235,12 +235,18 @@ html, body, .stApp, [class*="css"] {
     padding: 0 3px; border-radius: 2px; font-weight: 700; color: #332B2D;
 }
 
-/* Key insights: number-led facts in two loose columns, no boxes */
-.kf-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 56px; margin: 6px 0 4px; max-width: 820px; }
-.kf .n { font-size: 1.3rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; color: #332B2D; }
-.kf .w { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: .93rem; font-weight: 600; color: #40363A; }
-.kf .w i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
-.kf .d { font-size: .82rem; color: #766C6A; margin: 3px 0 0 16px; line-height: 1.45; }
+/* Key insights: icon circle + short role phrase, two loose columns */
+.kf-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 56px; margin: 6px 0 4px; max-width: 860px; }
+.kf { display: flex; align-items: flex-start; gap: 14px; }
+.kf .ic {
+    width: 42px; height: 42px; flex: none; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--c) 38%, white);
+}
+.kf .ic svg { width: 21px; height: 21px; stroke: #4A3E43; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.kf .n { font-size: 1.12rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; color: #332B2D; }
+.kf .w { margin-top: 2px; font-size: .9rem; font-weight: 600; color: #51464A; }
+.kf .d { font-size: .82rem; color: #766C6A; margin-top: 2px; line-height: 1.45; }
 @media (max-width: 800px) { .kf-wrap { grid-template-columns: 1fr; } }
 
 /* Personas: a roster with size and mini meters, no boxes or dividers */
@@ -285,18 +291,27 @@ html, body, .stApp, [class*="css"] {
 .pc .st span { font-size: .76rem; color: #766C6A; }
 .pc .d { font-size: .85rem; line-height: 1.55; color: #51464A; }
 
-.scn {
-    min-height: 132px; padding: 14px 15px 15px; background: var(--surface);
-    border: 1px solid var(--hairline); border-top: 3px solid var(--c);
-    border-radius: 12px; box-shadow: var(--shadow);
+/* Feature engineering: compact comparison table */
+.fe { margin: 2px 0 6px; }
+.fe-h, .fe-r {
+    display: grid; grid-template-columns: minmax(170px, 1.2fr) minmax(220px, 2fr) minmax(120px, 1fr) 96px;
+    gap: 6px 22px; align-items: center; padding: 11px 4px;
 }
-.scn .k { display: inline-flex; align-items: center; justify-content: center;
-    min-width: 27px; height: 22px; padding: 0 7px; border-radius: 6px;
-    background: color-mix(in srgb, var(--c) 28%, white); font-size: .7rem;
-    font-weight: 750; color: #51464A; }
-.scn .t { font-size: .98rem; font-weight: 680; margin: 9px 0 5px; color: #40363A; }
-.scn .s { font-size: .77rem; color: #766C6A; line-height: 1.45; }
-.scn .v { font-size: 1.22rem; font-weight: 700; margin-top: 10px; }
+.fe-h { font-size: .78rem; font-weight: 600; color: #8A7881; padding-bottom: 8px; border-bottom: 1px solid #E6DEE3; }
+.fe-r { font-size: .9rem; color: #51464A; border-bottom: 1px solid #F2EDF0; }
+.fe-r:last-child { border-bottom: 0; }
+.fe-r .k { display: flex; align-items: center; gap: 10px; font-weight: 650; color: #40363A; }
+.fe-r .k span {
+    min-width: 30px; height: 22px; padding: 0 6px; border-radius: 6px; font-size: .7rem; font-weight: 750;
+    display: inline-flex; align-items: center; justify-content: center; color: #51464A;
+    background: color-mix(in srgb, var(--c) 40%, white);
+}
+.fe-h .dm, .fe-r .dm { text-align: right; }
+.fe-r .dm { font-size: 1.15rem; font-weight: 700; color: #332B2D; }
+@media (max-width: 800px) {
+    .fe-h { display: none; }
+    .fe-r { grid-template-columns: 1fr 1fr; }
+}
 
 /* Takeaway callout */
 .take {
@@ -604,19 +619,31 @@ def cluster_report(df, col, centroid=False):
         gap = max(valid, key=z)
 
         stitle("Key insights")
+        ICONS = {
+            "group": '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/>'
+                     '<path d="M16 5.3a3 3 0 0 1 0 5.4M18 14c2 .7 3 2.4 3 5"/>',
+            "bag": '<path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>',
+            "wallet": '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="3" y="8" width="18" height="12" rx="2.5"/>'
+                      '<circle cx="16.5" cy="14" r="1.2"/>',
+            "person": '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+        }
         facts = [
-            ("Largest segment", big, f"{info[big]['n']} customers, {info[big]['n'] / total:.0%} of the base"),
-            ("Highest spending", top, f"Average spending score {info[top]['sp']:.0f}/100"),
+            ("group", "Largest segment", big,
+             f"{info[big]['n']} customers, {info[big]['n'] / total:.0%} of the base"),
+            ("bag", "Highest spending", top,
+             f"Average spending score {info[top]['sp']:.0f}/100"),
         ]
         if z(gap) > 1:
-            facts.append(("Untapped potential", gap,
+            facts.append(("wallet", "Untapped potential", gap,
                           f"Income ${info[gap]['inc']:.0f}k, but spending score only {info[gap]['sp']:.0f}/100"))
-        facts.append(("Youngest group", young, f"Average age {info[young]['age']:.0f} years"))
+        facts.append(("person", "Youngest group", young, f"Average age {info[young]['age']:.0f} years"))
         st.markdown(
             '<div class="kf-wrap">' + "".join(
-                f'<div class="kf" style="--c:{info[cid]["color"]}"><div class="n">{num}</div>'
-                f'<div class="w"><i></i>{info[cid]["name"]}</div><div class="d">{txt}</div></div>'
-                for num, cid, txt in facts
+                f'<div class="kf" style="--c:{info[cid]["color"]}">'
+                f'<div class="ic"><svg viewBox="0 0 24 24">{ICONS[ic]}</svg></div>'
+                f'<div><div class="n">{phrase}</div><div class="w">{info[cid]["name"]}</div>'
+                f'<div class="d">{txt}</div></div></div>'
+                for ic, phrase, cid, txt in facts
             ) + '</div>',
             unsafe_allow_html=True,
         )
@@ -867,14 +894,17 @@ elif halaman.startswith("2."):
         ("S3", "Customer Profile", "Age / Income / Spending groups + Gender", "One-hot encoded"),
         ("S4", "Income + Spending", "Income, Spending", "Standardized"),
     ]
-    cols = st.columns(4)
-    for col, (code, nama, fitur, ket) in zip(cols, sc):
-        col.markdown(
-            f'<div class="scn" style="--c:{SCENARIO_PALETTE[code]}"><div class="k">{code}</div>'
-            f'<div class="t">{nama}</div><div class="s">{fitur}<br>{ket}</div>'
-            f'<div class="v">{scenarios[code].shape[1]} <span style="font-size:.8rem;font-weight:500;color:{MUTED}">dimensions</span></div></div>',
-            unsafe_allow_html=True,
-        )
+    fe_rows = "".join(
+        f'<div class="fe-r" style="--c:{SCENARIO_PALETTE[code]}">'
+        f'<div class="k"><span>{code}</span>{nama}</div><div>{fitur}</div><div>{ket}</div>'
+        f'<div class="dm">{scenarios[code].shape[1]}</div></div>'
+        for code, nama, fitur, ket in sc
+    )
+    st.markdown(
+        '<div class="fe"><div class="fe-h"><div>Scenario</div><div>Features</div>'
+        '<div>Processing</div><div class="dm">Dimensions</div></div>' + fe_rows + '</div>',
+        unsafe_allow_html=True,
+    )
 
     stitle("Standardization")
     raw = df[["Income", "Spending"]]
