@@ -235,26 +235,28 @@ html, body, .stApp, [class*="css"] {
     padding: 0 3px; border-radius: 2px; font-weight: 700; color: #332B2D;
 }
 
-/* Key insights: read like short findings, not cards */
-.reads { display: flex; flex-direction: column; gap: 13px; margin: 4px 0 6px; }
-.rd {
-    display: grid; grid-template-columns: 150px 1fr; gap: 14px;
-    align-items: baseline; font-size: .95rem; color: #51464A; line-height: 1.5;
+/* Key insights: a few plain findings, one per line */
+.finds { display: flex; flex-direction: column; gap: 11px; margin: 4px 0 6px; max-width: 760px; }
+.fd { position: relative; padding-left: 20px; font-size: .96rem; line-height: 1.55; color: #51464A; }
+.fd::before {
+    content: ""; position: absolute; left: 1px; top: .5em; width: 9px; height: 9px;
+    border-radius: 50%; background: var(--c);
 }
-.rd .lb { color: #8A7881; font-size: .85rem; }
-.rd b { color: #332B2D; font-weight: 700; }
+.fd b { color: #332B2D; font-weight: 700; }
 
 /* Personas: a roster with size and mini meters, no boxes or dividers */
 .roster { display: flex; flex-direction: column; gap: 24px; margin: 6px 0 4px; }
 .pr {
-    display: grid; grid-template-columns: minmax(210px, 1.5fr) 112px minmax(250px, 2.4fr);
+    display: grid; grid-template-columns: minmax(220px, 1.6fr) 190px minmax(250px, 2.2fr);
     gap: 14px 26px; align-items: center;
 }
 .pr .nm { font-size: 1.06rem; color: #40363A; }
 .pr .ds { font-size: .83rem; color: #766C6A; margin-top: 5px; line-height: 1.45; }
 .pr .sz b { display: block; font-size: 1.65rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; color: #332B2D; }
-.pr .sz span { font-size: .76rem; color: #766C6A; }
-.pr .mts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.pr .sz span { display: block; font-size: .76rem; color: #766C6A; white-space: nowrap; }
+.pr .mts { display: grid; grid-template-columns: 70px 80px 1fr; gap: 20px; align-items: end; }
+.st1 span { display: block; font-size: .76rem; color: #766C6A; margin-bottom: 3px; }
+.st1 b { font-size: 1.02rem; font-weight: 650; color: #40363A; white-space: nowrap; }
 .mt .mh { display: flex; justify-content: space-between; font-size: .76rem; color: #766C6A; margin-bottom: 5px; }
 .mt .mh b { color: #40363A; font-weight: 650; }
 .mt .tr { height: 7px; border-radius: 99px; background: #F0EBEE; overflow: hidden; }
@@ -416,23 +418,23 @@ def show(fig):
 # PERSONA
 # =============================================================================
 PERSONA = {
-    ("High", "High"): ("VIP Shopper", "Big earners, big spenders. The ones to keep close.",
+    ("High", "High"): ("VIP Shopper", "Income is high and spending is high. Premium rewards and early access can keep them engaged.",
                      ""),
-    ("High", "Mid"): ("Affluent Moderate", "Money to spare, but they spend with restraint. A curated bundle could tip them.",
+    ("High", "Mid"): ("Affluent Moderate", "Income is high and spending is moderate. Curated bundles could encourage more visits.",
                     ""),
-    ("High", "Low"): ("Careful Saver", "Well paid, yet rarely spending here. Personal offers might change that.",
+    ("High", "Low"): ("Careful Saver", "Income is high but spending is low. Personalized offers could bring them in more often.",
                     ""),
-    ("Mid", "High"): ("Trendy Spender", "Spending ahead of their income, usually on what's new.",
+    ("Mid", "High"): ("Trendy Spender", "Income is moderate and spending is high. Seasonal deals and cashback may suit them.",
                     ""),
-    ("Mid", "Mid"): ("Everyday Shopper", "The steady middle. Reward points keep them coming back.",
+    ("Mid", "Mid"): ("Everyday Shopper", "Income is moderate and spending is moderate. Regular offers and reward points can maintain engagement.",
                    ""),
-    ("Mid", "Low"): ("Selective Buyer", "Picky. They buy when a voucher gives a clear reason.",
+    ("Mid", "Low"): ("Selective Buyer", "Income is moderate and spending is low. Targeted vouchers may raise purchase frequency.",
                    ""),
-    ("Low", "High"): ("Enthusiastic Shopper", "Smaller budget, big appetite. Flash sales are made for them.",
+    ("Low", "High"): ("Enthusiastic Shopper", "Income is low but spending is high. Affordable deals and flash sales are a good fit.",
                     ""),
-    ("Low", "Mid"): ("Budget Regular", "Regular visitors who watch every price.",
+    ("Low", "Mid"): ("Budget Regular", "Income is low and spending is moderate. Budget-friendly bundles are a good fit.",
                    ""),
-    ("Low", "Low"): ("Frugal Shopper", "Few purchases and tight budgets. Clearance and small vouchers draw them in.",
+    ("Low", "Low"): ("Frugal Shopper", "Income is low and spending is low. Small vouchers and clearance offers may encourage visits.",
                    ""),
 }
 
@@ -454,7 +456,7 @@ def build_info(df, col):
 
         if cid == -1:
             info[cid] = dict(name="Noise / Outlier", color=GRAY, n=len(sub), age=age,
-                             inc=inc, sp=sp, desc="This customer does not fit a dense cluster and is treated as an outlier.",
+                             inc=inc, sp=sp, desc="These customers do not fit any dense cluster. They are treated as outliers and worth reviewing separately.",
                              tip="")
             continue
 
@@ -602,39 +604,31 @@ def cluster_report(df, col, centroid=False):
                        - (info[k]["sp"] - np.mean(sp_all)) / (np.std(sp_all) + 1e-9))
         gap = max(valid, key=z)
 
-        chips = [
-            ("Largest segment", big, f"{info[big]['n']} customers · {info[big]['n'] / total:.0%}"),
-            ("Top spender", top, f"Spending score {info[top]['sp']:.0f}/100"),
-        ]
-        if z(gap) > 1:
-            chips.append(("Untapped potential", gap,
-                          f"Income ${info[gap]['inc']:.0f}k · Spending score {info[gap]['sp']:.0f}/100"))
-        chips.append(("Youngest", young, f"Average age {info[young]['age']:.0f}"))
-
         stitle("Key insights")
-        reads = [
-            ("Largest segment", big, f"<b>{info[big]['n']}</b> customers, {info[big]['n'] / total:.0%} of the base"),
-            ("Top spender", top, f"scores <b>{info[top]['sp']:.0f}/100</b> on spending"),
+        finds = [
+            (big, f"is the largest segment, with <b>{info[big]['n']}</b> customers ({info[big]['n'] / total:.0%})."),
+            (top, f"spends the most, with a score of <b>{info[top]['sp']:.0f}/100</b>."),
         ]
         if z(gap) > 1:
-            reads.append(("Untapped potential", gap,
-                          f"<b>${info[gap]['inc']:.0f}k</b> income, but spending only <b>{info[gap]['sp']:.0f}/100</b>"))
-        reads.append(("Youngest", young, f"average age <b>{info[young]['age']:.0f}</b>"))
+            finds.append((gap, f"has untapped potential: <b>${info[gap]['inc']:.0f}k</b> income but only "
+                               f"<b>{info[gap]['sp']:.0f}/100</b> spending."))
+        finds.append((young, f"is the youngest, averaging <b>{info[young]['age']:.0f}</b> years old."))
         st.markdown(
-            '<div class="reads">' + "".join(
-                f'<div class="rd"><span class="lb">{lb}</span>'
-                f'<span><span class="hl" style="--c:{info[cid]["color"]}">{info[cid]["name"]}</span> · {txt}</span></div>'
-                for lb, cid, txt in reads
+            '<div class="finds">' + "".join(
+                f'<div class="fd" style="--c:{info[cid]["color"]}">'
+                f'<span class="hl" style="--c:{info[cid]["color"]}">{info[cid]["name"]}</span> {txt}</div>'
+                for cid, txt in finds
             ) + '</div>',
             unsafe_allow_html=True,
         )
 
     # ---- Persona roster ----
     stitle("Customer personas")
-    scale = {"Age": df["Age"].max() or 1, "Income": df["Income"].max() or 1, "Spending": 100}
+    def stat(name, text):
+        return f'<div class="st1"><span>{name}</span><b>{text}</b></div>'
 
     def meter(name, value, text, color):
-        pct = max(0, min(100, value / scale[name] * 100))
+        pct = max(0, min(100, value))
         return (f'<div class="mt"><div class="mh"><span>{name}</span><b>{text}</b></div>'
                 f'<div class="tr"><i style="width:{pct:.0f}%;background:{color}"></i></div></div>')
 
@@ -648,9 +642,9 @@ def cluster_report(df, col, centroid=False):
             f'<div class="ds">{d["desc"]}</div></div>'
             f'<div class="sz"><b>{d["n"] / total:.0%}</b><span>{d["n"]} customers · {tag}</span></div>'
             f'<div class="mts">'
-            + meter("Age", d["age"], f'{d["age"]:.0f}', d["color"])
-            + meter("Income", d["inc"], f'${d["inc"]:.0f}k', d["color"])
-            + meter("Spending", d["sp"], f'{d["sp"]:.0f}', d["color"])
+            + stat("Age", f'{d["age"]:.0f} years')
+            + stat("Income", f'${d["inc"]:.0f}k')
+            + meter("Spending", d["sp"], f'{d["sp"]:.0f}/100', d["color"])
             + '</div></div>'
         )
     st.markdown('<div class="roster">' + "".join(rows) + '</div>', unsafe_allow_html=True)
