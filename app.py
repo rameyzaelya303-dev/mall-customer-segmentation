@@ -229,12 +229,40 @@ html, body, .stApp, [class*="css"] {
 .chip .t { font-size: 1rem; font-weight: 680; margin: 6px 0 3px; color: #40363A; }
 .chip .s { font-size: .79rem; color: #766C6A; line-height: 1.4; }
 
-/* Key insights: loose, flowing items rather than a card grid */
-.insights { display: flex; flex-wrap: wrap; gap: 14px 38px; margin: 2px 0 6px; }
-.ins { border-left: 3px solid var(--c); padding: 1px 0 1px 12px; }
-.ins .k { font-size: .8rem; font-weight: 600; color: #8A7881; }
-.ins .t { font-size: 1.02rem; font-weight: 650; color: #40363A; margin: 2px 0 1px; }
-.ins .s { font-size: .8rem; color: #766C6A; }
+/* Marker-pen highlight in each segment's own pastel */
+.hl {
+    background: linear-gradient(transparent 56%, var(--c) 56%);
+    padding: 0 3px; border-radius: 2px; font-weight: 700; color: #332B2D;
+}
+
+/* Key insights: read like short findings, not cards */
+.reads { display: flex; flex-direction: column; gap: 13px; margin: 4px 0 6px; }
+.rd {
+    display: grid; grid-template-columns: 150px 1fr; gap: 14px;
+    align-items: baseline; font-size: .95rem; color: #51464A; line-height: 1.5;
+}
+.rd .lb { color: #8A7881; font-size: .85rem; }
+.rd b { color: #332B2D; font-weight: 700; }
+
+/* Personas: a roster with size and mini meters, no boxes or dividers */
+.roster { display: flex; flex-direction: column; gap: 24px; margin: 6px 0 4px; }
+.pr {
+    display: grid; grid-template-columns: minmax(210px, 1.5fr) 112px minmax(250px, 2.4fr);
+    gap: 14px 26px; align-items: center;
+}
+.pr .nm { font-size: 1.06rem; color: #40363A; }
+.pr .ds { font-size: .83rem; color: #766C6A; margin-top: 5px; line-height: 1.45; }
+.pr .sz b { display: block; font-size: 1.65rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; color: #332B2D; }
+.pr .sz span { font-size: .76rem; color: #766C6A; }
+.pr .mts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.mt .mh { display: flex; justify-content: space-between; font-size: .76rem; color: #766C6A; margin-bottom: 5px; }
+.mt .mh b { color: #40363A; font-weight: 650; }
+.mt .tr { height: 7px; border-radius: 99px; background: #F0EBEE; overflow: hidden; }
+.mt .tr i { display: block; height: 100%; border-radius: 99px; }
+@media (max-width: 800px) {
+    .rd { grid-template-columns: 1fr; gap: 2px; }
+    .pr { grid-template-columns: 1fr; }
+}
 
 /* Persona cards keep a distinct color per cluster */
 .pc {
@@ -388,23 +416,23 @@ def show(fig):
 # PERSONA
 # =============================================================================
 PERSONA = {
-    ("High", "High"): ("VIP Shopper", "High earners who also spend freely. The most valuable group to keep close.",
+    ("High", "High"): ("VIP Shopper", "Big earners, big spenders. The ones to keep close.",
                      ""),
-    ("High", "Mid"): ("Affluent Moderate", "Plenty of room in the budget, yet spending stays measured. A well-chosen bundle could nudge them up.",
+    ("High", "Mid"): ("Affluent Moderate", "Money to spare, but they spend with restraint. A curated bundle could tip them.",
                     ""),
-    ("High", "Low"): ("Careful Saver", "Comfortable incomes, but they rarely open their wallets here. Offers have to feel personal to bring them back.",
+    ("High", "Low"): ("Careful Saver", "Well paid, yet rarely spending here. Personal offers might change that.",
                     ""),
-    ("Mid", "High"): ("Trendy Spender", "They spend more than their income suggests, usually on what's new. Seasonal deals and cashback fit well.",
+    ("Mid", "High"): ("Trendy Spender", "Spending ahead of their income, usually on what's new.",
                     ""),
-    ("Mid", "Mid"): ("Everyday Shopper", "The steady middle: average income, average spending. Reward points are enough to keep them engaged.",
+    ("Mid", "Mid"): ("Everyday Shopper", "The steady middle. Reward points keep them coming back.",
                    ""),
-    ("Mid", "Low"): ("Selective Buyer", "Moderate income and picky spending. They buy when a voucher gives them a clear reason.",
+    ("Mid", "Low"): ("Selective Buyer", "Picky. They buy when a voucher gives a clear reason.",
                    ""),
-    ("Low", "High"): ("Enthusiastic Shopper", "Smaller budgets, big appetite for shopping. Flash sales and affordable picks suit them.",
+    ("Low", "High"): ("Enthusiastic Shopper", "Smaller budget, big appetite. Flash sales are made for them.",
                     ""),
-    ("Low", "Mid"): ("Budget Regular", "They shop regularly but watch the price, so budget-friendly bundles work best.",
+    ("Low", "Mid"): ("Budget Regular", "Regular visitors who watch every price.",
                    ""),
-    ("Low", "Low"): ("Frugal Shopper", "Limited budgets and few purchases. Clearance racks and small vouchers are their draw.",
+    ("Low", "Low"): ("Frugal Shopper", "Few purchases and tight budgets. Clearance and small vouchers draw them in.",
                    ""),
 }
 
@@ -584,30 +612,48 @@ def cluster_report(df, col, centroid=False):
         chips.append(("Youngest", young, f"Average age {info[young]['age']:.0f}"))
 
         stitle("Key insights")
+        reads = [
+            ("Largest segment", big, f"<b>{info[big]['n']}</b> customers, {info[big]['n'] / total:.0%} of the base"),
+            ("Top spender", top, f"scores <b>{info[top]['sp']:.0f}/100</b> on spending"),
+        ]
+        if z(gap) > 1:
+            reads.append(("Untapped potential", gap,
+                          f"<b>${info[gap]['inc']:.0f}k</b> income, but spending only <b>{info[gap]['sp']:.0f}/100</b>"))
+        reads.append(("Youngest", young, f"average age <b>{info[young]['age']:.0f}</b>"))
         st.markdown(
-            '<div class="insights">' + "".join(
-                f'<div class="ins" style="--c:{info[cid]["color"]}"><div class="k">{k}</div>'
-                f'<div class="t">{info[cid]["name"]}</div><div class="s">{sub}</div></div>'
-                for k, cid, sub in chips
+            '<div class="reads">' + "".join(
+                f'<div class="rd"><span class="lb">{lb}</span>'
+                f'<span><span class="hl" style="--c:{info[cid]["color"]}">{info[cid]["name"]}</span> · {txt}</span></div>'
+                for lb, cid, txt in reads
             ) + '</div>',
             unsafe_allow_html=True,
         )
 
-    # ---- Persona cards ----
+    # ---- Persona roster ----
     stitle("Customer personas")
-    cols = st.columns(2)
-    for n_, i in enumerate(ids):
+    scale = {"Age": df["Age"].max() or 1, "Income": df["Income"].max() or 1, "Spending": 100}
+
+    def meter(name, value, text, color):
+        pct = max(0, min(100, value / scale[name] * 100))
+        return (f'<div class="mt"><div class="mh"><span>{name}</span><b>{text}</b></div>'
+                f'<div class="tr"><i style="width:{pct:.0f}%;background:{color}"></i></div></div>')
+
+    rows = []
+    for i in ids:
         d = info[i]
-        cols[n_ % 2].markdown(
-            f'<div class="pc" style="--c:{d["color"]}">'
-            f'<div class="n">{d["name"]}</div>'
-            f'<div class="m">Cluster {i} · {d["n"]} Customers · {d["n"] / total:.0%}</div>'
-            f'<div class="st"><div><b>{d["age"]:.0f}</b><span>Age</span></div>'
-            f'<div><b>${d["inc"]:.0f}k</b><span>Income</span></div>'
-            f'<div><b>{d["sp"]:.0f}/100</b><span>Spending score</span></div></div>'
-            f'<div class="d">{d["desc"]}</div></div>',
-            unsafe_allow_html=True,
+        tag = "Noise" if i == -1 else f"Cluster {i}"
+        rows.append(
+            f'<div class="pr" style="--c:{d["color"]}">'
+            f'<div class="who"><div class="nm"><span class="hl">{d["name"]}</span></div>'
+            f'<div class="ds">{d["desc"]}</div></div>'
+            f'<div class="sz"><b>{d["n"] / total:.0%}</b><span>{d["n"]} customers · {tag}</span></div>'
+            f'<div class="mts">'
+            + meter("Age", d["age"], f'{d["age"]:.0f}', d["color"])
+            + meter("Income", d["inc"], f'${d["inc"]:.0f}k', d["color"])
+            + meter("Spending", d["sp"], f'{d["sp"]:.0f}', d["color"])
+            + '</div></div>'
         )
+    st.markdown('<div class="roster">' + "".join(rows) + '</div>', unsafe_allow_html=True)
 
     if not valid:
         return info
