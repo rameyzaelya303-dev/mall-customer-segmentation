@@ -215,6 +215,19 @@ def header(step, title, sub=None):
     st.markdown(html, unsafe_allow_html=True)
 
 
+def page_lead(kicker, headline, description):
+    st.markdown(
+        f'<div style="display:grid;grid-template-columns:minmax(0,1.55fr) minmax(190px,.8fr);gap:34px;align-items:end;margin:4px 0 28px">'
+        f'<div><div class="eyebrow">{kicker}</div><div style="font:600 2rem/1.18 Playfair Display,Georgia,serif;color:#493944;max-width:650px">{headline}</div></div>'
+        f'<div style="font-size:.91rem;line-height:1.65;color:#766C6A;border-left:1px solid #EADFE3;padding-left:18px">{description}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def editorial_rule():
+    st.markdown('<div style="height:1px;background:#EADFE3;margin:25px 0 27px"></div>', unsafe_allow_html=True)
+
+
 def stitle(text):
     st.markdown(f'<div class="stitle">{text}</div>', unsafe_allow_html=True)
 
@@ -679,7 +692,8 @@ if halaman.startswith("1."):
 # 2. FEATURE ENGINEERING
 # =============================================================================
 elif halaman.startswith("2."):
-    header("Step 2", "Feature Engineering", "Four feature sets tested for the best clusters.")
+    header("Step 2 / PREPARING THE DATA", "Building the feature space.", "How customer attributes are prepared before clustering.")
+    page_lead("THE METHOD / 02", "Different inputs can create different customer groups.", "We compare four feature scenarios, then scale numeric values so distance-based models can compare them fairly.")
 
     sc = [
         ("S1", "Basic", "Age, Income, Spending", "Standardized"),
@@ -687,16 +701,19 @@ elif halaman.startswith("2."):
         ("S3", "Customer Profile", "Age / Income / Spending groups + Gender", "One-hot encoded"),
         ("S4", "Income + Spending", "Income, Spending", "Standardized"),
     ]
-    cols = st.columns(4)
-    for col, (code, nama, fitur, ket) in zip(cols, sc):
-        col.markdown(
-            f'<div class="scn" style="--c:{SCENARIO_PALETTE[code]}"><div class="k">{code}</div>'
-            f'<div class="t">{nama}</div><div class="s">{fitur}<br>{ket}</div>'
-            f'<div class="v">{scenarios[code].shape[1]} <span style="font-size:.8rem;font-weight:500;color:{MUTED}">dimensions</span></div></div>',
-            unsafe_allow_html=True,
-        )
+    st.markdown('<div class="eyebrow">01 / FOUR WAYS TO DESCRIBE A CUSTOMER</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.65rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:12px">The ingredients behind each scenario.</div>', unsafe_allow_html=True)
+    for code, nama, fitur, ket in sc:
+        left, right = st.columns([.28, 2.2], gap="large")
+        with left:
+            st.markdown(f'<div style="font:600 1.7rem Georgia;color:{SCENARIO_PALETTE[code]};padding-top:7px">{code}</div>', unsafe_allow_html=True)
+        with right:
+            st.markdown(f'<div style="display:flex;justify-content:space-between;gap:18px;align-items:baseline;border-bottom:1px solid #EADFE3;padding:7px 0 11px"><div><b style="font-size:1.03rem;color:#493944">{nama}</b><div style="color:#766C6A;font-size:.87rem;margin-top:3px">{fitur} · {ket}</div></div><div style="white-space:nowrap;color:#A65E7C;font-weight:700">{scenarios[code].shape[1]} dimensions</div></div>', unsafe_allow_html=True)
 
-    stitle("Standardization")
+    editorial_rule()
+    st.markdown('<div class="eyebrow">02 / MAKING THE SCALE FAIR</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.65rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:4px">Why standardization matters.</div>', unsafe_allow_html=True)
+    st.markdown('<div style="color:#766C6A;font-size:.9rem;margin-bottom:12px">Income and spending use different numeric ranges. Standardization puts them on a comparable scale.</div>', unsafe_allow_html=True)
     raw = df[["Income", "Spending"]]
     fig, axes = plt.subplots(1, 2, figsize=(8.5, 2.5))
     for k in ["Income", "Spending"]:
@@ -711,7 +728,9 @@ elif halaman.startswith("2."):
     show(fig)
     takeaway("Distance-based algorithms need <b>comparable scales</b>.")
 
-    stitle("Groups for profiling")
+    editorial_rule()
+    st.markdown('<div class="eyebrow">03 / CUSTOMER GROUPS</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.65rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:4px">Turning numbers into profiles.</div>', unsafe_allow_html=True)
     fig, axes = plt.subplots(1, 3, figsize=(9.5, 2.4))
     palettes = {"Age_group": [BLUE, ORANGE, GREEN, PURPLE], "Income_group": [BLUE, ORANGE, GREEN],
                 "Spending_group": [BLUE, ORANGE, GREEN]}
@@ -727,14 +746,17 @@ elif halaman.startswith("2."):
 # 3. K-MEANS
 # =============================================================================
 elif halaman.startswith("3."):
-    header("Step 3", "K-Means", "Find the best scenario and number of clusters.")
+    header("Step 3 / PARTITIONING", "Finding the natural groups.", "K-Means tests different feature sets and cluster counts.")
+    page_lead("THE MODEL / 03", "How many groups describe the customers best?", "We first compare model fit across scenarios. Then choose a feature set and cluster count to inspect the resulting customer profiles.")
 
     k_min, k_max = st.sidebar.slider("k range", 2, 12, (2, 10))
     hasil = kmeans_grid(scenarios, k_min, k_max)
 
-    c1, c2 = st.columns(2)
+    st.markdown('<div class="eyebrow">01 / SEARCHING FOR THE RIGHT K</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.6rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:8px">Two views of model fit.</div>', unsafe_allow_html=True)
+    c1, c2 = st.columns([1.2, 1], gap="large")
     with c1:
-        fig, ax = plt.subplots(figsize=(4.2, 2.6))
+        fig, ax = plt.subplots(figsize=(4.8, 2.8))
         for n_, d_ in hasil.groupby("Skenario"):
             ax.plot(d_["k"], d_["Inertia"], marker="o", lw=2, color=SCENARIO_PALETTE[n_], label=n_)
         ax.set_title("Elbow · inertia")
@@ -750,6 +772,8 @@ elif halaman.startswith("3."):
         ax.legend()
         show(fig)
 
+    editorial_rule()
+    st.markdown('<div class="eyebrow">02 / COMPARING THE SCENARIOS</div>', unsafe_allow_html=True)
     best = hasil.loc[hasil.groupby("Skenario")["Silhouette"].idxmax()].set_index("Skenario")
     left, center, right = st.columns([1, 2, 1])
     with center:
@@ -771,7 +795,9 @@ elif halaman.startswith("3."):
     takeaway(f"Best: <b>{win}</b> with k = <b>{int(best.loc[win, 'k'])}</b> "
              f"(silhouette <b>{best.loc[win, 'Silhouette']:.3f}</b>). Extra features add noise.")
 
-    stitle("Final model")
+    editorial_rule()
+    st.markdown('<div class="eyebrow">03 / EXPLORE THE FINAL MODEL</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.6rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:8px">Choose a scenario to inspect its segments.</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2)
     skn = c1.selectbox("Feature scenario", list(scenarios.keys()), index=3)
     k_final = c2.slider("Clusters (k)", 2, 12, 5)
@@ -790,7 +816,9 @@ elif halaman.startswith("3."):
 # 4. HIERARCHICAL
 # =============================================================================
 elif halaman.startswith("4."):
-    header("Step 4", "Hierarchical", "Ward linkage on Income and Spending.")
+    header("Step 4 / HIERARCHICAL", "Reading the family tree.", "A hierarchical view of customer similarity using Ward linkage.")
+    page_lead("THE MODEL / 04", "Clusters emerge by joining similar customers.", "The dendrogram shows how observations merge. A distance cut determines the number of groups, which we can then profile.")
+    st.markdown('<div class="eyebrow">01 / THE DENDROGRAM</div>', unsafe_allow_html=True)
 
     p = st.sidebar.slider("Dendrogram leaves", 5, 40, 20)
     garis = st.sidebar.slider("Cut-off distance", 1.0, 20.0, 7.0, .5)
@@ -807,6 +835,9 @@ elif halaman.startswith("4."):
     n_cut = len(set(fcluster(Z, t=garis, criterion="distance")))
     takeaway(f"Cut at <b>{garis}</b> gives <b>{n_cut} clusters</b>.")
 
+    editorial_rule()
+    st.markdown('<div class="eyebrow">02 / BUILD THE SEGMENTS</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.6rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:8px">Turn the hierarchy into customer groups.</div>', unsafe_allow_html=True)
     n_cl = st.slider("Clusters to use", 2, 10, 5)
     d_hc = df.copy()
     d_hc["Cluster_H"] = AgglomerativeClustering(n_clusters=n_cl, linkage="ward").fit_predict(X4)
@@ -818,7 +849,10 @@ elif halaman.startswith("4."):
 # 5. DBSCAN
 # =============================================================================
 elif halaman.startswith("5."):
-    header("Step 5", "DBSCAN", "Density-based clusters. Outliers become noise.")
+    header("Step 5 / DENSITY", "Finding the crowded neighbourhoods.", "DBSCAN groups customers by density and marks isolated observations as noise.")
+    page_lead("THE MODEL / 05", "Not every customer needs to belong to a cluster.", "We inspect neighbourhood distances and parameter combinations before evaluating the resulting groups and noise points.")
+    st.markdown('<div class="eyebrow">01 / CHOOSING THE PARAMETERS</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.6rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:8px">Where does the density begin to thin out?</div>', unsafe_allow_html=True)
 
     stitle("k-distance")
     ms_list = st.multiselect("min_samples", list(range(3, 11)), [4, 5, 7])
@@ -849,7 +883,9 @@ elif halaman.startswith("5."):
     else:
         st.warning("No combination produced 2 or more clusters.")
 
-    stitle("Model")
+    editorial_rule()
+    st.markdown('<div class="eyebrow">02 / THE RESULTING MODEL</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.6rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:8px">Inspect the clusters and the noise.</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2)
     eps = c1.slider("eps", 0.1, 1.0, 0.3, 0.05)
     ms = c2.slider("min_samples", 3, 12, 7)
@@ -878,7 +914,8 @@ elif halaman.startswith("5."):
 # 6. MODEL COMPARISON
 # =============================================================================
 else:
-    header("Step 6", "Model Comparison", "Same data (S4), three algorithms.")
+    header("Step 6 / THE VERDICT", "Three models, one comparison.", "A side-by-side evaluation using the same Income + Spending feature set.")
+    page_lead("THE RESULTS / 06", "Which algorithm gives the most useful segmentation?", "We compare internal validation scores, visual separation, and the customer profiles produced by each method. DBSCAN noise is treated separately in its score calculation.")
 
     k = st.sidebar.slider("k (K-Means & Hierarchical)", 2, 10, 5)
     eps = st.sidebar.slider("eps (DBSCAN)", 0.1, 1.0, 0.3, 0.05)
@@ -895,7 +932,8 @@ else:
         res["DBSCAN"] = metrik(X4[mask], d.loc[mask, "DBSCAN"])
     noise_pct = (~mask).mean() * 100
 
-    stitle("Scores")
+    st.markdown('<div class="eyebrow">01 / MODEL PERFORMANCE</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.6rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:8px">Three metrics, three perspectives.</div>', unsafe_allow_html=True)
     fig, axes = plt.subplots(1, 3, figsize=(9.5, 2.4))
     for ax, (key, judul, arah) in zip(axes, [("Silhouette", "Silhouette", "higher is better"),
                                               ("DBI", "Davies-Bouldin", "lower is better"),
@@ -913,7 +951,9 @@ else:
     if "DBSCAN" in res:
         st.caption(f"DBSCAN scores exclude {noise_pct:.0f}% noise.")
 
-    stitle("Segmentation by model")
+    editorial_rule()
+    st.markdown('<div class="eyebrow">02 / THE SHAPE OF EACH SEGMENTATION</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font:600 1.6rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:8px">What the algorithms actually separate.</div>', unsafe_allow_html=True)
     cols = st.columns(3, gap="medium")
     for col, m in zip(cols, ["K-Means", "Hierarchical", "DBSCAN"]):
         with col:
@@ -931,7 +971,9 @@ else:
             col.markdown(f'<div class="comp-legend">{legend_items}</div>', unsafe_allow_html=True)
 
     if res:
-        stitle("Winner per metric")
+        editorial_rule()
+        st.markdown('<div class="eyebrow">03 / THE TAKEAWAY</div>', unsafe_allow_html=True)
+        st.markdown('<div style="font:600 1.6rem Playfair Display,Georgia,serif;color:#493944;margin-bottom:8px">A winner for each measure.</div>', unsafe_allow_html=True)
         best_sil = max(res, key=lambda m: res[m]["Silhouette"])
         best_dbi = min(res, key=lambda m: res[m]["DBI"])
         best_ch = max(res, key=lambda m: res[m]["CH"])
