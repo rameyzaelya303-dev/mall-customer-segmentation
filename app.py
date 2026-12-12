@@ -165,24 +165,33 @@ html, body, .stApp, [class*="css"] {
 .kpi .l { font-size: .82rem; color: #766C6A; margin-top: 3px; }
 
 .chip {
-    padding: 9px 12px;
-    border-left: 2px solid var(--c);
+    padding: 7px 0 10px;
+    border-bottom: 1px solid #EAE3E5;
     margin-bottom: 10px;
 }
 .chip .k {
-    font-size: .72rem;
+    font-size: .76rem;
     font-weight: 600;
-    letter-spacing: .035em;
     color: #766C6A;
 }
-.chip .t { font-size: 1.08rem; font-weight: 650; margin: 4px 0 2px; }
+.chip .k::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin: 0 7px 1px 0;
+    border-radius: 50%;
+    background: var(--c);
+}
+.chip .t { font-size: 1.08rem; font-weight: 650; margin: 3px 0 2px; }
 .chip .s { font-size: .84rem; color: #766C6A; }
 
 .pc {
-    padding: 13px 15px;
-    border: 1px solid #EAE3E5;
+    padding: 12px 0 13px 15px;
+    border: 0;
     border-left: 4px solid var(--c);
-    margin-bottom: 14px;
+    margin-bottom: 17px;
+    border-bottom: 1px solid #EAE3E5;
 }
 .pc .n { font-size: 1.08rem; font-weight: 650; color: #40363A; }
 .pc .m { font-size: .8rem; color: #766C6A; margin-top: 3px; }
@@ -190,12 +199,12 @@ html, body, .stApp, [class*="css"] {
 .pc .st b { display: block; font-size: 1.35rem; font-weight: 650; color: #66515A; line-height: 1.15; }
 .pc .st span { font-size: .75rem; color: #766C6A; }
 .pc .d { font-size: .9rem; }
-.pc .tp { font-size: .86rem; color: #766C6A; margin-top: 4px; }
 
 .scn {
-    padding: 11px 13px;
-    border: 1px solid #EAE3E5;
-    min-height: 118px;
+    padding: 8px 0 10px 12px;
+    border: 0;
+    border-left: 3px solid var(--c);
+    min-height: 112px;
 }
 .scn .k { font-size: .75rem; font-weight: 650; color: #766C6A; letter-spacing: .035em; }
 .scn .t { font-size: 1.08rem; font-weight: 650; margin: 4px 0 6px; }
@@ -273,7 +282,7 @@ def header(step, title, sub=None):
     # Keep the page heading native and compact; step is retained for call compatibility.
     st.title(title_case(title))
     if sub:
-        st.markdown(f'<div class="page-description">{title_case(sub)}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="page-description">{sub}</div>', unsafe_allow_html=True)
 
 
 def stitle(text):
@@ -310,24 +319,24 @@ def show(fig):
 # PERSONA
 # =============================================================================
 PERSONA = {
-    ("High", "High"): ("VIP Shopper", "High income, high spending. Most valuable.",
-                       "Premium loyalty and early access."),
-    ("High", "Mid"): ("Affluent Moderate", "High income, moderate spending.",
-                      "Bundles and high-value offers."),
-    ("High", "Low"): ("Careful Saver", "High income, low spending. Untapped.",
-                      "Exclusive, personalized campaigns."),
-    ("Mid", "High"): ("Trendy Spender", "Moderate income, high spending.",
-                      "Seasonal promos and cashback."),
-    ("Mid", "Mid"): ("Everyday Shopper", "Moderate income and spending.",
-                     "Regular promos and reward points."),
-    ("Mid", "Low"): ("Selective Buyer", "Moderate income, low spending.",
-                     "Targeted vouchers."),
-    ("Low", "High"): ("Enthusiastic Shopper", "Low income, high spending.",
-                      "Affordable deals and flash sales."),
-    ("Low", "Mid"): ("Budget Regular", "Low income, moderate spending.",
-                     "Budget bundles."),
-    ("Low", "Low"): ("Frugal Shopper", "Low income, low spending.",
-                     "Small vouchers and clearance deals."),
+    ("High", "High"): ("VIP Shopper", "These customers have high income and spending, making them the most valuable segment. Premium loyalty benefits and early access may suit them.",
+                       ""),
+    ("High", "Mid"): ("Affluent Moderate", "These customers have high income but spend moderately. Bundles and high-value offers may encourage more visits.",
+                      ""),
+    ("High", "Low"): ("Careful Saver", "These customers have high income but spend less at the mall. Personalized campaigns may help uncover what would motivate a visit.",
+                      ""),
+    ("Mid", "High"): ("Trendy Spender", "These customers have moderate income and spend actively. Seasonal promotions and cashback may appeal to them.",
+                      ""),
+    ("Mid", "Mid"): ("Everyday Shopper", "These customers have moderate income and spending. Regular promotions and reward points can help maintain their activity.",
+                     ""),
+    ("Mid", "Low"): ("Selective Buyer", "These customers have moderate income but spend less. Targeted vouchers may give them a reason to purchase more often.",
+                     ""),
+    ("Low", "High"): ("Enthusiastic Shopper", "These customers have lower income but a high spending score. Affordable deals and flash sales may fit their shopping habits.",
+                      ""),
+    ("Low", "Mid"): ("Budget Regular", "These customers have lower income and moderate spending. Budget-friendly bundles may be relevant to them.",
+                     ""),
+    ("Low", "Low"): ("Frugal Shopper", "These customers have lower income and spending scores. Small vouchers and clearance offers may encourage occasional purchases.",
+                     ""),
 }
 
 
@@ -348,8 +357,8 @@ def build_info(df, col):
 
         if cid == -1:
             info[cid] = dict(name="Noise / Outlier", color=GRAY, n=len(sub), age=age,
-                             inc=inc, sp=sp, desc="Not part of any dense group.",
-                             tip="Review separately.")
+                             inc=inc, sp=sp, desc="This point does not belong to a dense group and should be reviewed separately.",
+                             tip="")
             continue
 
         name, desc, tip = PERSONA[(level_income(inc), level_spend(sp))]
@@ -522,8 +531,7 @@ def cluster_report(df, col, centroid=False):
             f'<div class="st"><div><b>{d["age"]:.0f}</b><span>Age</span></div>'
             f'<div><b>${d["inc"]:.0f}k</b><span>Income</span></div>'
             f'<div><b>{d["sp"]:.0f}/100</b><span>Spending score</span></div></div>'
-            f'<div class="d">{d["desc"]}</div>'
-            f'<div class="tp">→ {d["tip"]}</div></div>',
+            f'<div class="d">{d["desc"]}</div></div>',
             unsafe_allow_html=True,
         )
 
