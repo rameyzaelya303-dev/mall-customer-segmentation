@@ -28,53 +28,55 @@ st.set_page_config(
 # =============================================================================
 # COLOR PALETTE
 # =============================================================================
-BG_COLOR = "#F4F6FA"
-NAVY = "#263D55"
-SIDEBAR_COLOR = "#304B68"
-PRIMARY = "#3976A8"
-SECONDARY = "#568DB8"
-TEXT_COLOR = "#293B4D"
-MUTED = "#718096"
-GRID_COLOR = "#E5EAF0"
+BG_COLOR = "#FFFFFF"
+NAVY = "#243447"
+SIDEBAR_COLOR = "#F7F9FC"
+PRIMARY = "#2563A6"
+SECONDARY = "#477FAF"
+TEXT_COLOR = "#263445"
+MUTED = "#667085"
+GRID_COLOR = "#E8EDF2"
 
 FITUR = ["Age", "Income", "Spending"]
 
 # Different colors for each numerical feature
 C_FITUR = {
-    "Age": "#3976A8",
-    "Income": "#E18A45",
-    "Spending": "#399B78"
+    "Age": "#2563A6",       # blue
+    "Income": "#C56A16",    # burnt orange
+    "Spending": "#16845B"   # green
 }
 
 # Consistent colors for cluster IDs across visualizations
 CLUSTER_PALETTE = [
-    "#3976A8",  # Blue
-    "#E18A45",  # Orange
-    "#399B78",  # Green
-    "#9270B5",  # Purple
-    "#D45F68",  # Rose
-    "#C3A13B",  # Gold
-    "#398F9C",  # Teal
-    "#A66B52",  # Brown
-    "#64748B"   # Slate
+    "#2563A6",  # Blue
+    "#C56A16",  # Orange
+    "#16845B",  # Green
+    "#7651A8",  # Purple
+    "#C0445B",  # Rose
+    "#9A7410",  # Gold
+    "#087E8B",  # Teal
+    "#985B3D",  # Brown
+    "#586579"   # Slate
 ]
 
 GENDER_PALETTE = {
-    "Female": "#D45F86",
-    "Male": "#3976A8"
+    "Female": "#B64D78",
+    "Male": "#2563A6"
 }
 
+# Soft scenario fills: each scenario stays visually distinct without
+# turning the page into a block of saturated colors.
 SCENARIO_PALETTE = {
-    "S1": "#3976A8",
-    "S2": "#E18A45",
-    "S3": "#399B78",
-    "S4": "#9270B5"
+    "S1": "#EAF2FB",  # pale blue
+    "S2": "#F9EFE5",  # pale orange
+    "S3": "#E9F4EF",  # pale green
+    "S4": "#F0ECF8"   # pale purple
 }
 
 MODEL_PALETTE = {
-    "K-Means": "#3976A8",
-    "Hierarchical": "#399B78",
-    "DBSCAN": "#E18A45"
+    "K-Means": "#2563A6",
+    "Hierarchical": "#16845B",
+    "DBSCAN": "#C56A16"
 }
 
 # =============================================================================
@@ -111,93 +113,125 @@ plt.rcParams["legend.frameon"] = False
 st.markdown(
     """
     <style>
+    /* Quiet, editorial layout: white canvas, restrained borders, no gradients. */
+    :root {
+        --ink: #263445;
+        --muted: #667085;
+        --line: #E6EAF0;
+        --paper: #FFFFFF;
+        --soft: #F8FAFC;
+    }
+
     .stApp {
-        background-color: #F4F6FA;
-        color: #293B4D;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    [data-testid="stHeader"] { background: #FFFFFF; }
+    [data-testid="stToolbar"] { right: 1rem; }
+
+    .block-container {
+        max-width: 1320px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
     }
 
     [data-testid="stSidebar"] {
-        background-color: #304B68;
+        background: #FBFCFD;
+        border-right: 1px solid var(--line);
     }
-
-    [data-testid="stSidebar"] * {
-        color: #FFFFFF;
-    }
-
+    [data-testid="stSidebar"] * { color: var(--ink); }
     [data-testid="stSidebar"] [data-baseweb="radio"] label {
-        color: #FFFFFF;
+        color: var(--ink);
+        font-size: 0.92rem;
+    }
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+        color: var(--muted);
     }
 
     .banner {
-        background: linear-gradient(110deg, #263D55, #3976A8);
-        padding: 24px 28px;
-        border-radius: 14px;
-        color: white;
-        margin-bottom: 22px;
-        box-shadow: 0 3px 12px rgba(38,61,85,0.10);
+        background: transparent;
+        padding: 4px 0 20px 0;
+        border-bottom: 1px solid var(--line);
+        border-radius: 0;
+        color: var(--ink);
+        margin-bottom: 24px;
+        box-shadow: none;
     }
-
     .banner h1 {
         margin: 0;
         font-size: 1.8rem;
-        color: white;
+        line-height: 1.25;
+        font-weight: 650;
+        letter-spacing: -0.035em;
+        color: #202D3B;
+    }
+    .banner p {
+        margin: 7px 0 0 0;
+        color: var(--muted);
+        font-size: 0.94rem;
     }
 
-    .banner p {
-        margin: 6px 0 0 0;
-        color: #E4EDF6;
+    h1, h2, h3, h4 {
+        color: #202D3B;
+        letter-spacing: -0.025em;
+    }
+    h2 { font-weight: 620; }
+    h3 { font-weight: 600; }
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li {
+        line-height: 1.62;
     }
 
     .kpi {
-        background: white;
-        border: 1px solid #E2E8F0;
-        border-top: 4px solid #3976A8;
-        border-radius: 12px;
-        padding: 16px 10px;
-        text-align: center;
+        background: #FFFFFF;
+        border: 1px solid var(--line);
+        border-top: 2px solid #2563A6;
+        border-radius: 7px;
+        padding: 12px 13px;
+        text-align: left;
         margin-bottom: 8px;
-        color: #293B4D;
+        color: var(--ink);
     }
-
     .kpi .v {
-        font-size: 1.65rem;
-        font-weight: 700;
+        font-size: 1.42rem;
+        font-weight: 650;
         line-height: 1.3;
-        color: #263D55;
+        color: #202D3B;
     }
-
-    .kpi .l {
-        font-size: 0.82rem;
-        color: #718096;
-    }
+    .kpi .l { font-size: 0.8rem; color: var(--muted); }
 
     .scn {
-        border-radius: 12px;
-        padding: 16px;
-        color: white;
+        border-radius: 7px;
+        padding: 14px;
+        color: #263445;
         height: 100%;
-        box-shadow: 0 2px 8px rgba(38,61,85,0.08);
+        border: 1px solid #E1E6ED;
+        box-shadow: none;
     }
-
-    .scn h4 {
-        margin: 0 0 8px 0;
-        color: white;
-    }
+    .scn h4 { margin: 0 0 8px 0; color: #263445; }
 
     [data-testid="stMetric"] {
-        background: white;
-        border: 1px solid #E2E8F0;
-        border-radius: 10px;
-        padding: 12px;
+        background: #FFFFFF;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 10px 12px;
     }
-
     div[data-testid="stExpander"] {
-        border-color: #DCE3EB;
-        border-radius: 10px;
+        border-color: var(--line);
+        border-radius: 7px;
     }
+    div[data-testid="stAlert"] { border-radius: 7px; }
+    hr { border-color: var(--line); }
 
-    hr {
-        border-color: #E2E8F0;
+    /* Keep charts visually contained and avoid oversized empty plot areas. */
+    [data-testid="stImage"] img { max-width: 100%; }
+    [data-testid="stPlotlyChart"] { border: 0; }
+
+    button[kind="secondary"], .stDownloadButton button {
+        border: 1px solid #D8DEE7;
+        border-radius: 6px;
     }
     </style>
 
@@ -301,7 +335,7 @@ def build_info(df, col):
             info[cid] = dict(
                 name="Noise / Outlier",
                 icon="⚠️",
-                color="#64748B",
+                color="#586579",
                 n=n,
                 age=sub["Age"].mean(),
                 inc=sub["Income"].mean(),
@@ -497,7 +531,7 @@ def draw_scatter(ax, df, col, info, centroid=False, legend=True):
         ax.scatter(
             sub["Income"],
             sub["Spending"],
-            s=45 if cid != -1 else 30,
+            s=34 if cid != -1 else 26,
             c=info[cid]["color"],
             marker="o" if cid != -1 else "x",
             alpha=0.85,
@@ -512,7 +546,7 @@ def draw_scatter(ax, df, col, info, centroid=False, legend=True):
                 sub["Spending"].mean(),
                 c=NAVY,
                 marker="X",
-                s=170,
+                s=125,
                 edgecolor="white",
                 linewidth=1,
                 zorder=5
@@ -543,14 +577,14 @@ def cluster_report(df, col, centroid=False):
 
     with c1:
         st.markdown("#### Customer Segment Map")
-        fig, ax = plt.subplots(figsize=(7.5, 5))
+        fig, ax = plt.subplots(figsize=((7.5 * 0.78), (5 * 0.78)))
         draw_scatter(ax, df, col, info, centroid)
         st.pyplot(fig, use_container_width=True)
         plt.close(fig)
 
     with c2:
         st.markdown("#### Customer Composition")
-        fig, ax = plt.subplots(figsize=(5, 5))
+        fig, ax = plt.subplots(figsize=((5 * 0.78), (5 * 0.78)))
 
         ax.pie(
             [info[i]["n"] for i in ids],
@@ -631,7 +665,7 @@ def cluster_report(df, col, centroid=False):
 
         fig, axes = plt.subplots(
             1, 3,
-            figsize=(15, 3.2 + 0.25 * len(valid))
+            figsize=((15 * 0.78), (3.2 * 0.78) + (0.25 * 0.78) * len(valid))
         )
 
         for ax, f, t in zip(
@@ -668,7 +702,7 @@ def cluster_report(df, col, centroid=False):
             st.markdown("#### Gender Composition")
 
             fig, ax = plt.subplots(
-                figsize=(6, 3 + 0.2 * len(valid))
+                figsize=((6 * 0.78), (3 * 0.78) + (0.2 * 0.78) * len(valid))
             )
 
             share = (
@@ -714,7 +748,7 @@ def cluster_report(df, col, centroid=False):
             st.markdown("#### Age Distribution")
 
             fig, ax = plt.subplots(
-                figsize=(6, 3 + 0.2 * len(valid))
+                figsize=((6 * 0.78), (3 * 0.78) + (0.2 * 0.78) * len(valid))
             )
 
             data = [
@@ -904,7 +938,7 @@ if halaman.startswith("1."):
     # Feature distributions
     st.subheader("Feature Distributions")
 
-    fig, axes = plt.subplots(1, 3, figsize=(15, 3.8))
+    fig, axes = plt.subplots(1, 3, figsize=((15 * 0.78), (3.8 * 0.78)))
 
     for ax, k in zip(axes, FITUR):
         sns.histplot(
@@ -929,7 +963,7 @@ if halaman.startswith("1."):
     # Outlier detection
     st.subheader("Outlier Detection (IQR)")
 
-    fig, axes = plt.subplots(1, 3, figsize=(15, 2.8))
+    fig, axes = plt.subplots(1, 3, figsize=((15 * 0.78), (2.8 * 0.78)))
     notes = []
 
     for ax, k in zip(axes, FITUR):
@@ -973,7 +1007,7 @@ if halaman.startswith("1."):
     g1, g2, g3 = st.columns([1, 2, 2])
 
     with g1:
-        fig, ax = plt.subplots(figsize=(3.5, 3.5))
+        fig, ax = plt.subplots(figsize=((3.5 * 0.78), (3.5 * 0.78)))
 
         cnt = df["Gender"].value_counts()
         pie_colors = [
@@ -993,7 +1027,7 @@ if halaman.startswith("1."):
         plt.close(fig)
 
     with g2:
-        fig, ax = plt.subplots(figsize=(6, 3.5))
+        fig, ax = plt.subplots(figsize=((6 * 0.78), (3.5 * 0.78)))
 
         gm = df.groupby("Gender")[FITUR].mean().T
 
@@ -1032,7 +1066,7 @@ if halaman.startswith("1."):
             for k in FITUR
         }
 
-        fig, ax = plt.subplots(figsize=(5, 3.5))
+        fig, ax = plt.subplots(figsize=((5 * 0.78), (3.5 * 0.78)))
 
         bars = ax.bar(
             pv.keys(),
@@ -1082,7 +1116,7 @@ if halaman.startswith("1."):
         .mean()
     )
 
-    fig, ax = plt.subplots(figsize=(9, 3.6))
+    fig, ax = plt.subplots(figsize=((9 * 0.78), (3.6 * 0.78)))
 
     ag.plot.bar(
         ax=ax,
@@ -1117,7 +1151,7 @@ if halaman.startswith("1."):
     h1, h2 = st.columns([2, 3])
 
     with h1:
-        fig, ax = plt.subplots(figsize=(4.5, 3.8))
+        fig, ax = plt.subplots(figsize=((4.5 * 0.78), (3.8 * 0.78)))
 
         sns.heatmap(
             df[FITUR].corr(),
@@ -1133,7 +1167,7 @@ if halaman.startswith("1."):
         plt.close(fig)
 
     with h2:
-        fig, ax = plt.subplots(figsize=(6.5, 3.8))
+        fig, ax = plt.subplots(figsize=((6.5 * 0.78), (3.8 * 0.78)))
 
         sns.scatterplot(
             data=df,
@@ -1199,10 +1233,17 @@ elif halaman.startswith("2."):
 
     cols = st.columns(4)
 
+    scenario_tints = {
+        "S1": "#EAF2FA",
+        "S2": "#FBF1E7",
+        "S3": "#EAF5EF",
+        "S4": "#F1ECF8"
+    }
+
     for col, (code, nama, fitur, ket, warna) in zip(cols, sc):
         col.markdown(
             f"""
-            <div class="scn" style="background:{warna}">
+            <div class="scn" style="background:{scenario_tints[code]};border-top:3px solid {warna}">
                 <h4>{code} · {nama}</h4>
                 <div>{fitur}</div>
                 <div style="margin-top:6px">{ket}</div>
@@ -1219,7 +1260,7 @@ elif halaman.startswith("2."):
 
     raw = df[["Income", "Spending"]]
 
-    fig, axes = plt.subplots(1, 2, figsize=(12, 3.6))
+    fig, axes = plt.subplots(1, 2, figsize=((12 * 0.78), (3.6 * 0.78)))
 
     for k in ["Income", "Spending"]:
         sns.kdeplot(
@@ -1258,7 +1299,7 @@ elif halaman.startswith("2."):
     # Groups for profiling
     st.subheader("Groups for Profiling")
 
-    fig, axes = plt.subplots(1, 3, figsize=(14, 3.4))
+    fig, axes = plt.subplots(1, 3, figsize=((14 * 0.78), (3.4 * 0.78)))
 
     group_colors = {
         "Age_group": ["#3976A8", "#568DB8", "#83A9C8", "#A8C2D8"],
@@ -1317,7 +1358,7 @@ elif halaman.startswith("3."):
     c1, c2 = st.columns(2)
 
     with c1:
-        fig, ax = plt.subplots(figsize=(6, 3.8))
+        fig, ax = plt.subplots(figsize=((6 * 0.78), (3.8 * 0.78)))
 
         for n_, d_ in hasil.groupby("Skenario"):
             ax.plot(
@@ -1336,7 +1377,7 @@ elif halaman.startswith("3."):
         plt.close(fig)
 
     with c2:
-        fig, ax = plt.subplots(figsize=(6, 3.8))
+        fig, ax = plt.subplots(figsize=((6 * 0.78), (3.8 * 0.78)))
 
         for n_, d_ in hasil.groupby("Skenario"):
             ax.plot(
@@ -1361,7 +1402,7 @@ elif halaman.startswith("3."):
         .set_index("Skenario")
     )
 
-    fig, ax = plt.subplots(figsize=(8, 3))
+    fig, ax = plt.subplots(figsize=((8 * 0.78), (3 * 0.78)))
 
     bars = ax.bar(
         best.index,
@@ -1464,7 +1505,7 @@ elif halaman.startswith("4."):
         method="ward"
     )
 
-    fig, ax = plt.subplots(figsize=(11, 4.5))
+    fig, ax = plt.subplots(figsize=((11 * 0.78), (4.5 * 0.78)))
 
     dendrogram(
         Z,
@@ -1549,7 +1590,7 @@ elif halaman.startswith("5."):
         fig, axes = plt.subplots(
             1,
             len(ms_list),
-            figsize=(4.3 * len(ms_list), 3.4),
+            figsize=((4.3 * 0.78) * len(ms_list), 3.4),
             sharey=True
         )
 
@@ -1590,7 +1631,7 @@ elif halaman.startswith("5."):
         )
     )
 
-    fig, ax = plt.subplots(figsize=(11, 3.5))
+    fig, ax = plt.subplots(figsize=((11 * 0.78), (3.5 * 0.78)))
 
     sns.heatmap(
         grid,
@@ -1761,7 +1802,7 @@ else:
 
     fig, axes = plt.subplots(
         1, 3,
-        figsize=(14, 3.5)
+        figsize=((14 * 0.78), (3.5 * 0.78))
     )
 
     metric_specs = [
@@ -1822,7 +1863,7 @@ else:
 
             info = build_info(d, m)
 
-            fig, ax = plt.subplots(figsize=(5, 4))
+            fig, ax = plt.subplots(figsize=((5 * 0.78), (4 * 0.78)))
 
             draw_scatter(
                 ax,
