@@ -181,9 +181,10 @@ html, body, .stApp, [class*="css"] {
 .pc {
     padding: 13px 15px;
     border: 1px solid #EAE3E5;
+    border-left: 4px solid var(--c);
     margin-bottom: 14px;
 }
-.pc .n { font-size: 1.08rem; font-weight: 650; }
+.pc .n { font-size: 1.08rem; font-weight: 650; color: #40363A; }
 .pc .m { font-size: .8rem; color: #766C6A; margin-top: 3px; }
 .pc .st { display: flex; gap: 20px; margin: 12px 0 10px; }
 .pc .st b { display: block; font-size: 1.35rem; font-weight: 650; color: #66515A; line-height: 1.15; }
@@ -255,15 +256,28 @@ html, body, .stApp, [class*="css"] {
 # =============================================================================
 # UI HELPERS
 # =============================================================================
+def title_case(text):
+    """Apply readable Title Case while preserving common technical names."""
+    value = str(text).title()
+    replacements = {
+        "Eda": "EDA", "Dbscan": "DBSCAN", "K-Means": "K-Means",
+        "Csv": "CSV", "Kde": "KDE", "Eps": "eps",
+        "Min_Samples": "min_samples", "Vs": "vs",
+    }
+    for old, new in replacements.items():
+        value = value.replace(old, new)
+    return value
+
+
 def header(step, title, sub=None):
     # Keep the page heading native and compact; step is retained for call compatibility.
-    st.title(title)
+    st.title(title_case(title))
     if sub:
-        st.markdown(f'<div class="page-description">{sub}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="page-description">{title_case(sub)}</div>', unsafe_allow_html=True)
 
 
 def stitle(text):
-    st.markdown(f'<div class="stitle">{text}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="stitle">{title_case(text)}</div>', unsafe_allow_html=True)
 
 
 def takeaway(text):
@@ -504,7 +518,7 @@ def cluster_report(df, col, centroid=False):
         cols[n_ % 2].markdown(
             f'<div class="pc" style="--c:{d["color"]}">'
             f'<div class="n">{d["name"]}</div>'
-            f'<div class="m">Cluster {i} · {d["n"]} customers · {d["n"] / total:.0%}</div>'
+            f'<div class="m">Cluster {i} · {d["n"]} Customers · {d["n"] / total:.0%}</div>'
             f'<div class="st"><div><b>{d["age"]:.0f}</b><span>Age</span></div>'
             f'<div><b>${d["inc"]:.0f}k</b><span>Income</span></div>'
             f'<div><b>{d["sp"]:.0f}/100</b><span>Spending score</span></div></div>'
