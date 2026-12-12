@@ -307,10 +307,9 @@ def title_case(text):
 
 
 def header(step, title, sub=None):
-    # Keep the page heading native and compact; step is retained for call compatibility.
+    # Keep the main heading; subtitle text is intentionally omitted on every page.
+    # step and sub remain in the signature so existing page calls stay unchanged.
     st.title(title_case(title))
-    if sub:
-        st.markdown(f'<div class="page-description">{sub}</div>', unsafe_allow_html=True)
 
 
 def stitle(text):
