@@ -235,14 +235,13 @@ html, body, .stApp, [class*="css"] {
     padding: 0 3px; border-radius: 2px; font-weight: 700; color: #332B2D;
 }
 
-/* Key insights: a few plain findings, one per line */
-.finds { display: flex; flex-direction: column; gap: 11px; margin: 4px 0 6px; max-width: 760px; }
-.fd { position: relative; padding-left: 20px; font-size: .96rem; line-height: 1.55; color: #51464A; }
-.fd::before {
-    content: ""; position: absolute; left: 1px; top: .5em; width: 9px; height: 9px;
-    border-radius: 50%; background: var(--c);
-}
-.fd b { color: #332B2D; font-weight: 700; }
+/* Key insights: number-led facts in two loose columns, no boxes */
+.kf-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 56px; margin: 6px 0 4px; max-width: 820px; }
+.kf .n { font-size: 1.55rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.1; color: #332B2D; }
+.kf .w { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: .93rem; font-weight: 600; color: #40363A; }
+.kf .w i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.kf .d { font-size: .8rem; color: #766C6A; margin: 2px 0 0 16px; }
+@media (max-width: 800px) { .kf-wrap { grid-template-columns: 1fr; } }
 
 /* Personas: a roster with size and mini meters, no boxes or dividers */
 .roster { display: flex; flex-direction: column; gap: 24px; margin: 6px 0 4px; }
@@ -605,19 +604,19 @@ def cluster_report(df, col, centroid=False):
         gap = max(valid, key=z)
 
         stitle("Key insights")
-        finds = [
-            (big, f"is the largest segment, with <b>{info[big]['n']}</b> customers ({info[big]['n'] / total:.0%})."),
-            (top, f"spends the most, with a score of <b>{info[top]['sp']:.0f}/100</b>."),
+        facts = [
+            (f"{info[big]['n'] / total:.0%}", big, f"{info[big]['n']} customers, largest segment"),
+            (f"{info[top]['sp']:.0f}/100", top, "highest spending score"),
         ]
         if z(gap) > 1:
-            finds.append((gap, f"has untapped potential: <b>${info[gap]['inc']:.0f}k</b> income but only "
-                               f"<b>{info[gap]['sp']:.0f}/100</b> spending."))
-        finds.append((young, f"is the youngest, averaging <b>{info[young]['age']:.0f}</b> years old."))
+            facts.append((f"${info[gap]['inc']:.0f}k", gap,
+                          f"income, yet spending only {info[gap]['sp']:.0f}/100"))
+        facts.append((f"{info[young]['age']:.0f} yrs", young, "youngest average age"))
         st.markdown(
-            '<div class="finds">' + "".join(
-                f'<div class="fd" style="--c:{info[cid]["color"]}">'
-                f'<span class="hl" style="--c:{info[cid]["color"]}">{info[cid]["name"]}</span> {txt}</div>'
-                for cid, txt in finds
+            '<div class="kf-wrap">' + "".join(
+                f'<div class="kf" style="--c:{info[cid]["color"]}"><div class="n">{num}</div>'
+                f'<div class="w"><i></i>{info[cid]["name"]}</div><div class="d">{txt}</div></div>'
+                for num, cid, txt in facts
             ) + '</div>',
             unsafe_allow_html=True,
         )
