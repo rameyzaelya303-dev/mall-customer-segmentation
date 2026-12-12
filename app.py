@@ -32,23 +32,24 @@ MUTED = "#6E6E73"
 LINE = "#E9ECF1"
 ACCENT = "#0071E3"
 
-BLUE = "#0071E3"
-ORANGE = "#FF8A00"
-GREEN = "#22A861"
-PURPLE = "#8E5CF0"
-RED = "#F0475B"
-TEAL = "#14B8C4"
-AMBER = "#D9A400"
-INDIGO = "#4B4FC9"
-GRAY = "#8A8F98"
+# Muted, coordinated palette. Distinct hues remain identifiable without looking neon.
+BLUE = "#527A9F"
+ORANGE = "#B58A68"
+GREEN = "#78988A"
+PURPLE = "#9185A6"
+RED = "#B77F7B"
+TEAL = "#6F9B9B"
+AMBER = "#B4A16F"
+INDIGO = "#6F7F9D"
+GRAY = "#9299A2"
 
-# Cluster colors: high contrast between neighbors.
 CLUSTER_PALETTE = [BLUE, ORANGE, GREEN, PURPLE, RED, TEAL, AMBER, INDIGO, GRAY]
 
 FITUR = ["Age", "Income", "Spending"]
-C_FITUR = {"Age": PURPLE, "Income": ORANGE, "Spending": GREEN}
+C_FITUR = {"Age": PURPLE, "Income": BLUE, "Spending": GREEN}
 GENDER_PALETTE = {"Female": RED, "Male": BLUE}
-SCENARIO_PALETTE = {"S1": BLUE, "S2": ORANGE, "S3": GREEN, "S4": PURPLE}
+# Scenarios and models use related shades, not unrelated bright colors.
+SCENARIO_PALETTE = {"S1": "#527A9F", "S2": "#6F8EAA", "S3": "#8AA2B5", "S4": "#A6B7C5"}
 MODEL_PALETTE = {"K-Means": BLUE, "Hierarchical": GREEN, "DBSCAN": ORANGE}
 
 # =============================================================================
@@ -59,13 +60,13 @@ sns.set_theme(
     rc={
         "figure.facecolor": "#FFFFFF",
         "axes.facecolor": "#FFFFFF",
-        "axes.edgecolor": "#E3E6EB",
+        "axes.edgecolor": "#E6E9ED",
         "axes.labelcolor": MUTED,
         "axes.titlecolor": INK,
         "xtick.color": MUTED,
         "ytick.color": MUTED,
-        "grid.color": "#EEF0F3",
-        "grid.linewidth": 0.7,
+        "grid.color": "#F0F2F5",
+        "grid.linewidth": 0.55,
         "text.color": INK,
         "font.family": "sans-serif",
         "font.size": 9.5,
@@ -76,7 +77,7 @@ plt.rcParams.update(
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.titleweight": "bold",
-        "axes.titlesize": 11,
+        "axes.titlesize": 10,
         "axes.titlelocation": "left",
         "axes.labelsize": 9,
         "legend.frameon": False,
@@ -96,15 +97,13 @@ html, body, .stApp, [class*="css"] {
     color: #1D1D1F;
 }
 .stApp {
-    background:
-        radial-gradient(900px 420px at 90% -8%, #E6F0FC 0%, rgba(255,255,255,0) 65%),
-        #F7F8FA;
+    background: #FFFFFF;
 }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] {
-    max-width: 1100px;
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+    max-width: 1040px;
+    padding-top: 1.5rem;
+    padding-bottom: 2.2rem;
 }
 [data-testid="stSidebar"] {
     background: #FFFFFF;
@@ -130,8 +129,8 @@ html, body, .stApp, [class*="css"] {
 .card, .kpi, .chip, .pc, .scn {
     background: #FFFFFF;
     border: 1px solid #E9ECF1;
-    border-radius: 20px;
-    box-shadow: 0 6px 24px rgba(16,24,40,.05);
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(16,24,40,.025);
 }
 .kpi { padding: 16px 18px; margin-bottom: 10px; }
 .kpi .v { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
@@ -167,9 +166,14 @@ html, body, .stApp, [class*="css"] {
 
 /* ---- Charts as cards ---- */
 [data-testid="stImage"] img {
-    background: #FFFFFF; border: 1px solid #E9ECF1; border-radius: 18px;
-    box-shadow: 0 6px 24px rgba(16,24,40,.05); padding: 10px;
+    background: #FFFFFF; border: 1px solid #EEF0F3; border-radius: 10px;
+    box-shadow: none; padding: 4px; max-width: 100%;
 }
+.comp-legend {
+    font-size: .76rem; line-height: 1.45; color: #555D66;
+    min-height: 58px; padding: 7px 9px; border-top: 1px solid #EEF0F3;
+}
+.comp-legend span { display: inline-block; margin: 1px 8px 2px 0; white-space: nowrap; }
 
 /* ---- Buttons ---- */
 .stButton > button, .stDownloadButton > button {
@@ -218,7 +222,8 @@ def chip(col, key, title, sub, color):
 
 
 def show(fig):
-    st.pyplot(fig, use_container_width=True)
+    # Keep plots at their authored dimensions instead of stretching across the page.
+    st.pyplot(fig, use_container_width=False)
     plt.close(fig)
 
 
@@ -355,13 +360,13 @@ def draw_scatter(ax, df, col, info, centroid=False, legend=True):
     for cid in sorted(df[col].unique()):
         sub = df[df[col] == cid]
         noise = cid == -1
-        ax.scatter(sub["Income"], sub["Spending"], s=22 if noise else 36,
-                   c=info[cid]["color"], marker="x" if noise else "o", alpha=.9,
+        ax.scatter(sub["Income"], sub["Spending"], s=16 if noise else 23,
+                   c=info[cid]["color"], marker="x" if noise else "o", alpha=.78,
                    edgecolor=info[cid]["color"] if noise else "white", linewidth=.5,
                    label=label(cid, info))
         if centroid and not noise:
             ax.scatter(sub["Income"].mean(), sub["Spending"].mean(), c=INK, marker="X",
-                       s=120, edgecolor="white", linewidth=1.2, zorder=5)
+                       s=78, edgecolor="white", linewidth=1.2, zorder=5)
     ax.set_xlabel("Annual Income (k$)")
     ax.set_ylabel("Spending Score")
     if legend:
@@ -385,12 +390,12 @@ def cluster_report(df, col, centroid=False):
     stitle("Segments")
     c1, c2 = st.columns([3, 2])
     with c1:
-        fig, ax = plt.subplots(figsize=(6.4, 4.1))
+        fig, ax = plt.subplots(figsize=(5.4, 3.4))
         draw_scatter(ax, df, col, info, centroid)
         ax.set_title("Income vs Spending")
         show(fig)
     with c2:
-        fig, ax = plt.subplots(figsize=(4.2, 4.1))
+        fig, ax = plt.subplots(figsize=(3.5, 3.4))
         ax.pie([info[i]["n"] for i in ids], colors=[info[i]["color"] for i in ids],
                labels=[f"C{i}" for i in ids], autopct="%1.0f%%", pctdistance=.78,
                wedgeprops=dict(width=.42, edgecolor="white", linewidth=2),
@@ -448,7 +453,7 @@ def cluster_report(df, col, centroid=False):
 
     # ---- Profile comparison ----
     stitle("Profile comparison")
-    fig, axes = plt.subplots(1, 3, figsize=(12, 2.6 + .2 * len(valid)))
+    fig, axes = plt.subplots(1, 3, figsize=(9.5, 2.2 + .16 * len(valid)))
     for ax, f, t in zip(axes, FITUR, ["Average age", "Average income (k$)", "Average spending"]):
         vals = [df[df[col] == i][f].mean() for i in valid]
         bars = ax.barh([f"C{i}" for i in valid], vals, color=[info[i]["color"] for i in valid], height=.65)
@@ -467,7 +472,7 @@ def cluster_report(df, col, centroid=False):
         fem = share["Female"] if "Female" in share.columns else pd.Series(0, index=share.index)
         mal = share["Male"] if "Male" in share.columns else pd.Series(0, index=share.index)
 
-        fig, ax = plt.subplots(figsize=(5.2, 2.4 + .2 * len(valid)))
+        fig, ax = plt.subplots(figsize=(4.2, 2.0 + .16 * len(valid)))
         ax.barh([f"C{i}" for i in share.index], fem, color=GENDER_PALETTE["Female"], label="Female", height=.65)
         ax.barh([f"C{i}" for i in share.index], mal, left=fem, color=GENDER_PALETTE["Male"], label="Male", height=.65)
         ax.set_xlim(0, 100)
@@ -477,12 +482,12 @@ def cluster_report(df, col, centroid=False):
         ax.legend(ncol=2, fontsize=8.5, loc="lower right")
         show(fig)
     with g2:
-        fig, ax = plt.subplots(figsize=(5.2, 2.4 + .2 * len(valid)))
+        fig, ax = plt.subplots(figsize=(4.2, 2.0 + .16 * len(valid)))
         data = [df[df[col] == i]["Age"].dropna() for i in valid]
         bp = ax.boxplot(data, vert=False, patch_artist=True, widths=.6,
                         medianprops=dict(color=INK, linewidth=2),
                         whiskerprops=dict(color=GRAY), capprops=dict(color=GRAY),
-                        flierprops=dict(marker="o", markerfacecolor=GRAY, markersize=3, markeredgecolor="none"))
+                        flierprops=dict(marker="o", markerfacecolor=GRAY, markersize=2.5, markeredgecolor="none"))
         for patch, i in zip(bp["boxes"], valid):
             patch.set_facecolor(info[i]["color"])
             patch.set_edgecolor("white")
@@ -579,14 +584,14 @@ if halaman.startswith("1."):
     stitle("Gender")
     g1, g2, g3 = st.columns([1, 2, 2])
     with g1:
-        fig, ax = plt.subplots(figsize=(2.8, 2.9))
+        fig, ax = plt.subplots(figsize=(2.4, 2.5))
         cnt = df["Gender"].value_counts()
         ax.pie(cnt, labels=cnt.index, colors=[GENDER_PALETTE.get(g, GRAY) for g in cnt.index],
                autopct="%1.0f%%", wedgeprops=dict(width=.42, edgecolor="white", linewidth=2),
                textprops=dict(weight="bold"))
         show(fig)
     with g2:
-        fig, ax = plt.subplots(figsize=(4.8, 2.9))
+        fig, ax = plt.subplots(figsize=(4.0, 2.5))
         gm = df.groupby("Gender")[FITUR].mean().T
         gm.plot.bar(ax=ax, color=[GENDER_PALETTE.get(g, GRAY) for g in gm.columns], rot=0, width=.7)
         for cont in ax.containers:
@@ -598,7 +603,7 @@ if halaman.startswith("1."):
     with g3:
         male, female = df[df["Gender"] == "Male"], df[df["Gender"] == "Female"]
         pv = {k: mannwhitneyu(male[k], female[k], alternative="two-sided").pvalue for k in FITUR}
-        fig, ax = plt.subplots(figsize=(4.4, 2.9))
+        fig, ax = plt.subplots(figsize=(3.8, 2.5))
         bars = ax.bar(pv.keys(), pv.values(), color=[C_FITUR[k] for k in pv], width=.6)
         ax.axhline(.05, color=RED, ls="--", lw=1.2)
         ax.text(2.45, .07, "α = 0.05", color=RED, ha="right", fontsize=9, fontweight="bold")
@@ -612,7 +617,7 @@ if halaman.startswith("1."):
     # Age group
     stitle("Age groups")
     ag = df.groupby("Age_group", observed=True)[["Income", "Spending"]].mean()
-    fig, ax = plt.subplots(figsize=(7.5, 2.9))
+    fig, ax = plt.subplots(figsize=(6.4, 2.5))
     ag.plot.bar(ax=ax, color=[C_FITUR["Income"], C_FITUR["Spending"]], rot=0, width=.7)
     for cont in ax.containers:
         ax.bar_label(cont, fmt="%.0f", padding=2, fontweight="bold")
@@ -627,12 +632,12 @@ if halaman.startswith("1."):
     stitle("Relationships")
     h1, h2 = st.columns([2, 3])
     with h1:
-        fig, ax = plt.subplots(figsize=(3.8, 3.2))
-        sns.heatmap(df[FITUR].corr(), annot=True, fmt=".2f", cmap="RdBu_r", center=0, vmin=-1, vmax=1,
+        fig, ax = plt.subplots(figsize=(3.2, 2.7))
+        sns.heatmap(df[FITUR].corr(), annot=True, fmt=".2f", cmap="crest", center=0, vmin=-1, vmax=1,
                     ax=ax, cbar=False, annot_kws=dict(weight="bold"), linewidths=2, linecolor="white")
         show(fig)
     with h2:
-        fig, ax = plt.subplots(figsize=(5.4, 3.2))
+        fig, ax = plt.subplots(figsize=(4.6, 2.7))
         sns.scatterplot(data=df, x="Income", y="Spending", hue="Gender", palette=GENDER_PALETTE,
                         s=38, edgecolor="white", ax=ax)
         ax.legend(title="")
@@ -664,7 +669,7 @@ elif halaman.startswith("2."):
 
     stitle("Standardization")
     raw = df[["Income", "Spending"]]
-    fig, axes = plt.subplots(1, 2, figsize=(10, 2.9))
+    fig, axes = plt.subplots(1, 2, figsize=(8.5, 2.5))
     for k in ["Income", "Spending"]:
         sns.kdeplot(raw[k], ax=axes[0], color=C_FITUR[k], fill=True, alpha=.2, linewidth=2, label=k)
         sns.kdeplot(X4[k], ax=axes[1], color=C_FITUR[k], fill=True, alpha=.2, linewidth=2, label=k)
@@ -678,7 +683,7 @@ elif halaman.startswith("2."):
     takeaway("Distance-based algorithms need <b>comparable scales</b>.")
 
     stitle("Groups for profiling")
-    fig, axes = plt.subplots(1, 3, figsize=(11.5, 2.8))
+    fig, axes = plt.subplots(1, 3, figsize=(9.5, 2.4))
     palettes = {"Age_group": [BLUE, ORANGE, GREEN, PURPLE], "Income_group": [BLUE, ORANGE, GREEN],
                 "Spending_group": [BLUE, ORANGE, GREEN]}
     for ax, col_ in zip(axes, ["Age_group", "Income_group", "Spending_group"]):
@@ -700,7 +705,7 @@ elif halaman.startswith("3."):
 
     c1, c2 = st.columns(2)
     with c1:
-        fig, ax = plt.subplots(figsize=(5, 3.1))
+        fig, ax = plt.subplots(figsize=(4.2, 2.6))
         for n_, d_ in hasil.groupby("Skenario"):
             ax.plot(d_["k"], d_["Inertia"], marker="o", lw=2, color=SCENARIO_PALETTE[n_], label=n_)
         ax.set_title("Elbow · inertia")
@@ -708,7 +713,7 @@ elif halaman.startswith("3."):
         ax.legend()
         show(fig)
     with c2:
-        fig, ax = plt.subplots(figsize=(5, 3.1))
+        fig, ax = plt.subplots(figsize=(4.2, 2.6))
         for n_, d_ in hasil.groupby("Skenario"):
             ax.plot(d_["k"], d_["Silhouette"], marker="o", lw=2, color=SCENARIO_PALETTE[n_], label=n_)
         ax.set_title("Silhouette score")
@@ -717,7 +722,7 @@ elif halaman.startswith("3."):
         show(fig)
 
     best = hasil.loc[hasil.groupby("Skenario")["Silhouette"].idxmax()].set_index("Skenario")
-    fig, ax = plt.subplots(figsize=(7, 2.5))
+    fig, ax = plt.subplots(figsize=(5.8, 2.1))
     bars = ax.bar(best.index, best["Silhouette"], color=[SCENARIO_PALETTE[s] for s in best.index], width=.6)
     ax.bar_label(bars, labels=[f"{v:.3f}  (k={int(k_)})" for v, k_ in zip(best["Silhouette"], best["k"])],
                  padding=3, fontweight="bold")
@@ -754,10 +759,10 @@ elif halaman.startswith("4."):
     garis = st.sidebar.slider("Cut-off distance", 1.0, 20.0, 7.0, .5)
 
     Z = linkage(X4, method="ward")
-    fig, ax = plt.subplots(figsize=(9.5, 3.6))
+    fig, ax = plt.subplots(figsize=(8.2, 3.0))
     dendrogram(Z, truncate_mode="lastp", p=p, leaf_rotation=90, ax=ax, color_threshold=garis,
                above_threshold_color=GRAY)
-    ax.axhline(garis, color=RED, ls="--", lw=1.5)
+    ax.axhline(garis, color=ORANGE, ls="--", lw=1.2)
     ax.set_title("Dendrogram")
     ax.set_ylabel("Distance")
     show(fig)
@@ -781,7 +786,7 @@ elif halaman.startswith("5."):
     stitle("k-distance")
     ms_list = st.multiselect("min_samples", list(range(3, 11)), [4, 5, 7])
     if ms_list:
-        fig, axes = plt.subplots(1, len(ms_list), figsize=(3.4 * len(ms_list), 2.8), sharey=True)
+        fig, axes = plt.subplots(1, len(ms_list), figsize=(2.8 * len(ms_list), 2.3), sharey=True)
         axes = np.atleast_1d(axes)
         for ax, ms in zip(axes, ms_list):
             dist, _ = NearestNeighbors(n_neighbors=ms).fit(X4).kneighbors(X4)
@@ -795,7 +800,7 @@ elif halaman.startswith("5."):
 
     stitle("Silhouette by eps × min_samples")
     grid = dbscan_grid(X4).pivot(index="min_samples", columns="eps", values="Silhouette")
-    fig, ax = plt.subplots(figsize=(9.5, 3))
+    fig, ax = plt.subplots(figsize=(8.0, 2.6))
     sns.heatmap(grid, annot=True, fmt=".2f", cmap="Blues", ax=ax, cbar=False,
                 linewidths=2, linecolor="white", annot_kws=dict(fontsize=8))
     show(fig)
@@ -854,14 +859,17 @@ else:
     noise_pct = (~mask).mean() * 100
 
     stitle("Scores")
-    fig, axes = plt.subplots(1, 3, figsize=(11.5, 2.9))
+    fig, axes = plt.subplots(1, 3, figsize=(9.5, 2.4))
     for ax, (key, judul, arah) in zip(axes, [("Silhouette", "Silhouette", "higher is better"),
                                               ("DBI", "Davies-Bouldin", "lower is better"),
                                               ("CH", "Calinski-Harabasz", "higher is better")]):
         vals = [res[m][key] for m in res]
-        bars = ax.bar(list(res), vals, color=[MODEL_PALETTE[m] for m in res], width=.6)
+        bars = ax.bar(list(res), vals, color=[MODEL_PALETTE[m] for m in res], width=.52, alpha=.88)
+        ax.tick_params(axis="x", labelsize=8)
         ax.bar_label(bars, fmt="%.2f" if key != "CH" else "%.0f", padding=2, fontweight="bold")
-        ax.set_title(f"{judul}  ·  {arah}", fontsize=10)
+        ax.set_title(judul, fontsize=9.5)
+        ax.text(.5, 1.01, arah, transform=ax.transAxes, ha="center", va="bottom",
+                fontsize=7.5, color=MUTED)
         ax.set_ylim(0, max(vals) * 1.2 if max(vals) > 0 else 1)
     plt.tight_layout()
     show(fig)
@@ -869,17 +877,21 @@ else:
         st.caption(f"DBSCAN scores exclude {noise_pct:.0f}% noise.")
 
     stitle("Segmentation by model")
-    cols = st.columns(3)
+    cols = st.columns(3, gap="medium")
     for col, m in zip(cols, ["K-Means", "Hierarchical", "DBSCAN"]):
         with col:
             info = build_info(d, m)
-            fig, ax = plt.subplots(figsize=(4, 3.3))
+            fig, ax = plt.subplots(figsize=(3.15, 2.55))
             draw_scatter(ax, d, m, info, legend=False)
-            ax.set_title(m)
+            ax.set_title(m, pad=8)
+            ax.tick_params(labelsize=8)
+            fig.tight_layout(pad=1.1)
             show(fig)
-            for cid in sorted(info):
-                st.markdown(f"<span style='color:{info[cid]['color']};font-size:1.1rem'>●</span> "
-                            f"<b>{info[cid]['name']}</b> · {info[cid]['n']}", unsafe_allow_html=True)
+            legend_items = "".join(
+                f'<span><b style="color:{info[cid]["color"]}">●</b> {info[cid]["name"]} ({info[cid]["n"]})</span>'
+                for cid in sorted(info)
+            )
+            col.markdown(f'<div class="comp-legend">{legend_items}</div>', unsafe_allow_html=True)
 
     if res:
         stitle("Winner per metric")
