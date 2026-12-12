@@ -106,9 +106,9 @@ html, body, .stApp, [class*="css"] {
 }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] {
-    max-width: 1040px;
-    padding-top: 1.5rem;
-    padding-bottom: 2.2rem;
+    max-width: 1120px;
+    padding-top: 2.1rem;
+    padding-bottom: 3.2rem;
 }
 [data-testid="stSidebar"] {
     background: #FBF6F8;
@@ -130,13 +130,15 @@ html, body, .stApp, [class*="css"] {
     letter-spacing: .09em; text-transform: uppercase; margin-bottom: .2rem;
 }
 .ptitle {
-    font-size: 2.45rem; font-weight: 600; letter-spacing: -0.045em;
-    line-height: 1.08; margin: 0 0 .5rem 0; color: #382D35; font-family: 'Playfair Display', Georgia, serif; font-weight: 600; letter-spacing: -0.025em;
+    font-size: 2.55rem; font-weight: 600; letter-spacing: -0.025em;
+    line-height: 1.12; margin: 0 0 .65rem 0; color: #382D35; font-family: 'Playfair Display', Georgia, serif;
+    max-width: 760px;
 }
-.psub { color: #6E6E73; font-size: 1.05rem; margin-bottom: 1.4rem; }
+.psub { color: #766C6A; font-size: 1rem; margin-bottom: 2rem; max-width: 690px; line-height: 1.65; }
 .stitle {
     font-size: 1.22rem; font-weight: 600; letter-spacing: -0.025em;
-    margin: 2.2rem 0 .7rem 0; color: #493944; font-family: 'DM Sans', sans-serif;
+    margin: 2.7rem 0 .85rem 0; color: #493944; font-family: 'Lato', sans-serif;
+    padding-bottom: .55rem; border-bottom: 1px solid #EADFE3;
 }
 
 /* ---- Cards ---- */
@@ -147,19 +149,19 @@ html, body, .stApp, [class*="css"] {
     box-shadow: 0 2px 7px rgba(87, 55, 70, .045);
 }
 /* Keep information panels understated; avoid the repetitive dashboard-card look. */
-.kpi { padding: 14px 16px; margin-bottom: 10px; border: 0; border-bottom: 2px solid #EBD8E0; border-radius: 3px; box-shadow: none; }
+.kpi { padding: 10px 12px 13px 0; margin-bottom: 12px; border: 0; border-bottom: 1px solid #EBD8E0; border-radius: 0; box-shadow: none; background: transparent; }
 .card:hover, .kpi:hover, .chip:hover, .pc:hover, .scn:hover { box-shadow: 0 3px 10px rgba(87,55,70,.07); }
-.kpi .v { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.kpi .v { font-size: 2.05rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.12; font-family: 'Lato', sans-serif; }
 .kpi .l { font-size: .82rem; color: #6E6E73; margin-top: 2px; }
 .kpi .bar { width: 28px; height: 4px; border-radius: 4px; margin-bottom: 10px; }
 
-.chip { padding: 13px 15px; border: 0; border-left: 3px solid var(--c); border-radius: 3px; margin-bottom: 10px; box-shadow: none; }
+.chip { padding: 10px 14px; border: 0; border-left: 2px solid var(--c); border-radius: 0; margin-bottom: 10px; box-shadow: none; background: transparent; }
 .chip .k { font-size: .7rem; font-weight: 700; letter-spacing: .08em;
            text-transform: uppercase; color: #6E6E73; }
 .chip .t { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0 2px; }
 .chip .s { font-size: .85rem; color: #6E6E73; }
 
-.pc { padding: 17px 19px; border: 0; border-left: 3px solid var(--c); border-radius: 4px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(87,55,70,.05); }
+.pc { padding: 15px 18px; border: 0; border-left: 2px solid var(--c); border-radius: 0; margin-bottom: 18px; box-shadow: none; background: #FFFFFF; }
 .pc .n { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
 .pc .m { font-size: .8rem; color: #6E6E73; margin-top: 2px; }
 .pc .st { display: flex; gap: 22px; margin: 14px 0 12px; }
@@ -168,7 +170,7 @@ html, body, .stApp, [class*="css"] {
 .pc .d { font-size: .92rem; font-weight: 500; }
 .pc .tp { font-size: .88rem; color: #6E6E73; margin-top: 4px; }
 
-.scn { padding: 15px 17px; border: 0; border-top: 2px solid var(--c); border-radius: 4px; min-height: 140px; box-shadow: 0 2px 8px rgba(87,55,70,.045); }
+.scn { padding: 13px 15px; border: 0; border-top: 1px solid var(--c); border-radius: 0; min-height: 128px; box-shadow: none; background: #FFFFFF; }
 .scn .k { font-size: .75rem; font-weight: 700; color: var(--c); letter-spacing: .08em; }
 .scn .t { font-size: 1.15rem; font-weight: 800; margin: 4px 0 6px; letter-spacing: -0.02em; }
 .scn .s { font-size: .85rem; color: #6E6E73; }
@@ -182,8 +184,8 @@ html, body, .stApp, [class*="css"] {
 
 /* ---- Charts as cards ---- */
 [data-testid="stImage"] img {
-    background: #FFFFFF; border: 1px solid #F0E7EB; border-radius: 4px;
-    box-shadow: none; padding: 2px; max-width: 100%;
+    background: transparent; border: 0; border-radius: 0;
+    box-shadow: none; padding: 0; max-width: 100%;
 }
 .comp-legend {
     font-size: .76rem; line-height: 1.45; color: #555D66;
