@@ -95,133 +95,171 @@ plt.rcParams.update(
 st.markdown(
     """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lato:wght@400;700;900&family=Playfair+Display:wght@500;600;700&display=swap');
-
+/* A restrained, Streamlit-friendly dashboard style. */
 html, body, .stApp, [class*="css"] {
-    font-family: 'Lato', 'Segoe UI', Arial, sans-serif;
-    color: #382D35;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    color: #332B2D;
 }
-.stApp {
-    background: #FFFCFD;
-}
+.stApp { background: #FFFCFD; }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] {
-    max-width: 1120px;
-    padding-top: 2.1rem;
-    padding-bottom: 3.2rem;
+    max-width: 1180px;
+    padding-top: 1.6rem;
+    padding-bottom: 2.8rem;
 }
 [data-testid="stSidebar"] {
     background: #FBF6F8;
     border-right: 1px solid #F0E5EA;
-    color: #493944;
 }
-[data-testid="stSidebar"] * { color: #493944 !important; }
 [data-testid="stSidebar"] [data-testid="stFileUploader"] section {
-    background: #FFFFFF; border: 1px dashed #E7CCD7;
+    background: #FFFFFF;
+    border: 1px dashed #DCCBD2;
 }
-[data-testid="stSidebar"] [data-testid="stRadio"] label,
-[data-testid="stSidebar"] [data-testid="stSlider"] label { color: #493944 !important; }
 [data-testid="stSidebar"] [data-baseweb="select"] > div,
-[data-testid="stSidebar"] input { background: #FFFFFF !important; color: #493944 !important; }
+[data-testid="stSidebar"] input { background: #FFFFFF !important; }
 
-/* ---- Typography ---- */
-.eyebrow {
-    color: #B85C7A; font-size: .70rem; font-weight: 700;
-    letter-spacing: .13em; text-transform: uppercase;
-    margin: 0 0 .7rem 2px;
+/* Standard page and section hierarchy; no eyebrow/kicker labels. */
+[data-testid="stMainBlockContainer"] h1 {
+    color: #332B2D;
+    font-size: 2rem;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+    margin: 0 0 .45rem 0;
 }
-.ptitle {
-    font-size: 2.55rem; font-weight: 600; letter-spacing: -0.025em;
-    line-height: 1.12; margin: 0 0 .8rem 0; color: #382D35; font-family: 'Playfair Display', Georgia, serif;
-    max-width: 760px;
+.page-description {
+    color: #766C6A;
+    font-size: .98rem;
+    line-height: 1.55;
+    margin: 0 0 1.8rem 0;
 }
-.psub { color: #766C6A; font-size: 1rem; margin: .1rem 0 2.2rem; max-width: 690px; line-height: 1.7; }
 .stitle {
-    font-size: 1.22rem; font-weight: 600; letter-spacing: -0.025em;
-    margin: 2.7rem 0 .85rem 0; color: #493944; font-family: 'Lato', sans-serif;
-    padding-bottom: .55rem; border-bottom: 1px solid #EADFE3;
+    font-size: 1.16rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    margin: 2.1rem 0 .8rem 0;
+    color: #40363A;
+    padding-bottom: .45rem;
+    border-bottom: 1px solid #EAE3E5;
 }
 
-/* ---- Cards ---- */
+/* Neutral surfaces, restrained borders, minimal shadow. */
 .card, .kpi, .chip, .pc, .scn {
-    background: #FFFFFF;
-    border: 1px solid #F0E7EB;
-    border-radius: 7px;
-    box-shadow: 0 2px 7px rgba(87, 55, 70, .045);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
 }
-/* Keep information panels understated; avoid the repetitive dashboard-card look. */
-.kpi { padding: 10px 12px 13px 0; margin-bottom: 12px; border: 0; border-bottom: 1px solid #EBD8E0; border-radius: 0; box-shadow: none; background: transparent; }
-.card:hover, .kpi:hover, .chip:hover, .pc:hover, .scn:hover { box-shadow: 0 3px 10px rgba(87,55,70,.07); }
-.kpi .v { font-size: 2.05rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.12; font-family: 'Lato', sans-serif; }
-.kpi .l { font-size: .82rem; color: #6E6E73; margin-top: 2px; }
-.kpi .bar { width: 28px; height: 4px; border-radius: 4px; margin-bottom: 10px; }
+.kpi {
+    padding: 9px 12px 12px 0;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #EAE3E5;
+}
+.kpi .bar { width: 22px; height: 3px; border-radius: 0; margin-bottom: 9px; }
+.kpi .v {
+    font-size: 1.9rem;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+}
+.kpi .l { font-size: .82rem; color: #766C6A; margin-top: 3px; }
 
-.chip { padding: 10px 14px; border: 0; border-left: 2px solid var(--c); border-radius: 0; margin-bottom: 10px; box-shadow: none; background: transparent; }
-.chip .k { font-size: .7rem; font-weight: 700; letter-spacing: .08em;
-           text-transform: uppercase; color: #6E6E73; }
-.chip .t { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0 2px; }
-.chip .s { font-size: .85rem; color: #6E6E73; }
+.chip {
+    padding: 9px 12px;
+    border-left: 2px solid var(--c);
+    margin-bottom: 10px;
+}
+.chip .k {
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .035em;
+    color: #766C6A;
+}
+.chip .t { font-size: 1.08rem; font-weight: 650; margin: 4px 0 2px; }
+.chip .s { font-size: .84rem; color: #766C6A; }
 
-.pc { padding: 15px 18px; border: 0; border-left: 2px solid var(--c); border-radius: 0; margin-bottom: 18px; box-shadow: none; background: #FFFFFF; }
-.pc .n { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
-.pc .m { font-size: .8rem; color: #6E6E73; margin-top: 2px; }
-.pc .st { display: flex; gap: 22px; margin: 14px 0 12px; }
-.pc .st b { display: block; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; color: var(--c); line-height: 1.1; }
-.pc .st span { font-size: .75rem; color: #6E6E73; }
-.pc .d { font-size: .92rem; font-weight: 500; }
-.pc .tp { font-size: .88rem; color: #6E6E73; margin-top: 4px; }
+.pc {
+    padding: 13px 15px;
+    border: 1px solid #EAE3E5;
+    margin-bottom: 14px;
+}
+.pc .n { font-size: 1.08rem; font-weight: 650; }
+.pc .m { font-size: .8rem; color: #766C6A; margin-top: 3px; }
+.pc .st { display: flex; gap: 20px; margin: 12px 0 10px; }
+.pc .st b { display: block; font-size: 1.35rem; font-weight: 650; color: #66515A; line-height: 1.15; }
+.pc .st span { font-size: .75rem; color: #766C6A; }
+.pc .d { font-size: .9rem; }
+.pc .tp { font-size: .86rem; color: #766C6A; margin-top: 4px; }
 
-.scn { padding: 13px 15px; border: 0; border-top: 1px solid var(--c); border-radius: 0; min-height: 128px; box-shadow: none; background: #FFFFFF; }
-.scn .k { font-size: .75rem; font-weight: 700; color: var(--c); letter-spacing: .08em; }
-.scn .t { font-size: 1.15rem; font-weight: 800; margin: 4px 0 6px; letter-spacing: -0.02em; }
-.scn .s { font-size: .85rem; color: #6E6E73; }
-.scn .v { font-size: 1.5rem; font-weight: 800; margin-top: 10px; }
+.scn {
+    padding: 11px 13px;
+    border: 1px solid #EAE3E5;
+    min-height: 118px;
+}
+.scn .k { font-size: .75rem; font-weight: 650; color: #766C6A; letter-spacing: .035em; }
+.scn .t { font-size: 1.08rem; font-weight: 650; margin: 4px 0 6px; }
+.scn .s { font-size: .83rem; color: #766C6A; }
+.scn .v { font-size: 1.35rem; font-weight: 650; margin-top: 9px; }
 
+/* Explanation panels: plain/transparent surface with only a left accent. */
 .take {
-    background: #FFFFFF;
-    border: 1px solid #F0E7EB;
-    border-left: 4px solid #D98FA9;
-    color: #654252;
-    border-radius: 4px;
-    padding: 13px 17px;
-    margin: 14px 0 6px;
-    font-size: .96rem;
-    line-height: 1.65;
-    box-shadow: 0 2px 7px rgba(87, 55, 70, .035);
+    background: transparent;
+    border: 0;
+    border-left: 4px solid #C87596;
+    color: #51464A;
+    border-radius: 0;
+    padding: 9px 0 9px 15px;
+    margin: 13px 0 7px;
+    font-size: .94rem;
+    line-height: 1.6;
+    box-shadow: none;
 }
-.take b { font-weight: 700; color: #A94F70; }
+.take b { font-weight: 650; color: #493944; }
 
-/* ---- Charts as cards ---- */
 [data-testid="stImage"] img {
-    background: transparent; border: 0; border-radius: 0;
-    box-shadow: none; padding: 0; max-width: 100%;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    max-width: 100%;
 }
 .comp-legend {
-    font-size: .76rem; line-height: 1.45; color: #555D66;
-    min-height: 58px; padding: 7px 9px; border-top: 1px solid #EEF0F3;
+    font-size: .76rem;
+    line-height: 1.45;
+    color: #555D66;
+    min-height: 58px;
+    padding: 7px 9px;
+    border-top: 1px solid #EEF0F3;
 }
 .comp-legend span { display: inline-block; margin: 1px 8px 2px 0; white-space: nowrap; }
 
-/* ---- Buttons ---- */
 .stButton > button, .stDownloadButton > button {
-    border-radius: 5px; border: 1px solid #E6B9C9; color: #A94F70;
-    background: #FFFFFF; font-weight: 600;
+    border-radius: 5px;
+    border: 1px solid #DCCBD2;
+    color: #493944;
+    background: #FFFFFF;
+    font-weight: 600;
 }
-.stDownloadButton > button:hover { border-color: #B85C7A; }
+.stButton > button:hover, .stDownloadButton > button:hover {
+    border-color: #C87596;
+    color: #493944;
+}
 </style>
 """,
     unsafe_allow_html=True,
 )
 
 
+
 # =============================================================================
 # UI HELPERS
 # =============================================================================
 def header(step, title, sub=None):
-    html = f'<div class="eyebrow">{step}</div><div class="ptitle">{title}</div>'
+    # Keep the page heading native and compact; step is retained for call compatibility.
+    st.title(title)
     if sub:
-        html += f'<div class="psub">{sub}</div>'
-    st.markdown(html, unsafe_allow_html=True)
+        st.markdown(f'<div class="page-description">{sub}</div>', unsafe_allow_html=True)
 
 
 def stitle(text):
