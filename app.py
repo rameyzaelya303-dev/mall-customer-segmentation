@@ -27,30 +27,35 @@ st.set_page_config(
 # =============================================================================
 # ONE COLOR PALETTE FOR EVERYTHING
 # =============================================================================
-INK = "#382D35"
-MUTED = "#82727D"
-LINE = "#F0E5EB"
-ACCENT = "#B85C7A"
+INK = "#332B2D"
+MUTED = "#766C6A"
+LINE = "#EEE5D5"
+ACCENT = "#C87596"
 
-# Feminine, coordinated palette: warm rose tones with clear separation.
-BLUE = "#718DB5"
-ORANGE = "#D99068"
-GREEN = "#79A58D"
-PURPLE = "#9A7BAA"
-RED = "#C96F86"
-TEAL = "#69A5A2"
-AMBER = "#C5A45F"
-INDIGO = "#7B78A8"
-GRAY = "#9A9098"
+# Pastel palette inspired by the requested pink / blue / yellow / green mix.
+PINK = "#E7A9BE"
+BLUE = "#AFCBE8"
+YELLOW = "#F0D58A"
+GREEN = "#B6D5B5"
+PURPLE = "#C8B8DF"
+PEACH = "#F1C1A8"
+TEAL = "#A9D5D0"
+ROSE = "#D98FA9"
+LILAC = "#B9B5DE"
+ORANGE = PEACH
+RED = PINK
+AMBER = YELLOW
+INDIGO = LILAC
+GRAY = "#B8B5B0"
 
-CLUSTER_PALETTE = [BLUE, ORANGE, GREEN, PURPLE, RED, TEAL, AMBER, INDIGO, GRAY]
+CLUSTER_PALETTE = [PINK, BLUE, YELLOW, GREEN, PURPLE, PEACH, TEAL, ROSE, LILAC]
 
 FITUR = ["Age", "Income", "Spending"]
-C_FITUR = {"Age": PURPLE, "Income": BLUE, "Spending": TEAL}
-GENDER_PALETTE = {"Female": RED, "Male": BLUE}
+C_FITUR = {"Age": PINK, "Income": BLUE, "Spending": GREEN}
+GENDER_PALETTE = {"Female": PINK, "Male": BLUE}
 # Related but distinguishable colors across feature scenarios and algorithms.
-SCENARIO_PALETTE = {"S1": BLUE, "S2": TEAL, "S3": ORANGE, "S4": PURPLE}
-MODEL_PALETTE = {"K-Means": BLUE, "Hierarchical": GREEN, "DBSCAN": ORANGE}
+SCENARIO_PALETTE = {"S1": PINK, "S2": BLUE, "S3": YELLOW, "S4": GREEN}
+MODEL_PALETTE = {"K-Means": BLUE, "Hierarchical": GREEN, "DBSCAN": PINK}
 
 # =============================================================================
 # PLOT STYLE
@@ -58,14 +63,14 @@ MODEL_PALETTE = {"K-Means": BLUE, "Hierarchical": GREEN, "DBSCAN": ORANGE}
 sns.set_theme(
     style="whitegrid",
     rc={
-        "figure.facecolor": "#FFFFFF",
+        "figure.facecolor": "#FFF9EC",
         "axes.facecolor": "#FFFFFF",
         "axes.edgecolor": "#EADFE5",
         "axes.labelcolor": MUTED,
         "axes.titlecolor": INK,
         "xtick.color": MUTED,
         "ytick.color": MUTED,
-        "grid.color": "#F3EAF0",
+        "grid.color": "#F1EBDD",
         "grid.linewidth": 0.55,
         "text.color": INK,
         "font.family": "DejaVu Sans",
@@ -97,7 +102,7 @@ html, body, .stApp, [class*="css"] {
     color: #382D35;
 }
 .stApp {
-    background: #FFFCFD;
+    background: #FFF8E9;
 }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] {
@@ -106,9 +111,18 @@ html, body, .stApp, [class*="css"] {
     padding-bottom: 2.2rem;
 }
 [data-testid="stSidebar"] {
-    background: #FFF9FB;
-    border-right: 1px solid #F0E5EB;
+    background: #171717;
+    border-right: 1px solid #292929;
+    color: #F8F4F0;
 }
+[data-testid="stSidebar"] * { color: #F5F0EC !important; }
+[data-testid="stSidebar"] [data-testid="stFileUploader"] section {
+    background: #242424; border: 1px dashed #555;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label,
+[data-testid="stSidebar"] [data-testid="stSlider"] label { color: #F5F0EC !important; }
+[data-testid="stSidebar"] [data-baseweb="select"] > div,
+[data-testid="stSidebar"] input { background: #242424 !important; color: #FFFFFF !important; }
 
 /* ---- Typography ---- */
 .eyebrow {
@@ -128,12 +142,12 @@ html, body, .stApp, [class*="css"] {
 /* ---- Cards ---- */
 .card, .kpi, .chip, .pc, .scn {
     background: #FFFFFF;
-    border: 1px solid #F0E5EB;
+    border: 1px solid #EEE5D5;
     border-radius: 13px;
-    box-shadow: 0 3px 8px rgba(117, 74, 94, .045), 0 10px 24px rgba(117, 74, 94, .055);
+    box-shadow: 0 3px 8px rgba(110, 91, 60, .045), 0 10px 24px rgba(110, 91, 60, .055);
 }
 .kpi { padding: 16px 18px; margin-bottom: 10px; transition: box-shadow .18s ease, transform .18s ease; }
-.card:hover, .kpi:hover, .chip:hover, .pc:hover, .scn:hover { box-shadow: 0 5px 12px rgba(117,74,94,.07), 0 14px 28px rgba(117,74,94,.09); transform: translateY(-1px); }
+.card:hover, .kpi:hover, .chip:hover, .pc:hover, .scn:hover { box-shadow: 0 5px 12px rgba(110,91,60,.07), 0 14px 28px rgba(110,91,60,.09); transform: translateY(-1px); }
 .kpi .v { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
 .kpi .l { font-size: .82rem; color: #6E6E73; margin-top: 2px; }
 .kpi .bar { width: 28px; height: 4px; border-radius: 4px; margin-bottom: 10px; }
@@ -160,14 +174,14 @@ html, body, .stApp, [class*="css"] {
 .scn .v { font-size: 1.5rem; font-weight: 800; margin-top: 10px; }
 
 .take {
-    background: #FFF2F6; border-left: 4px solid #C96F86; color: #654252;
+    background: #FCEEF2; border-left: 4px solid #D98FA9; color: #654252;
     border-radius: 14px; padding: 12px 16px; margin: 12px 0 4px; font-size: .97rem;
 }
 .take b { font-weight: 700; color: #A94F70; }
 
 /* ---- Charts as cards ---- */
 [data-testid="stImage"] img {
-    background: #FFFFFF; border: 1px solid #F0E5EB; border-radius: 10px;
+    background: #FFFFFF; border: 1px solid #EEE5D5; border-radius: 10px;
     box-shadow: none; padding: 4px; max-width: 100%;
 }
 .comp-legend {
