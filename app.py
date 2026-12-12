@@ -237,10 +237,10 @@ html, body, .stApp, [class*="css"] {
 
 /* Key insights: number-led facts in two loose columns, no boxes */
 .kf-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 56px; margin: 6px 0 4px; max-width: 820px; }
-.kf .n { font-size: 1.55rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.1; color: #332B2D; }
+.kf .n { font-size: 1.3rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; color: #332B2D; }
 .kf .w { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: .93rem; font-weight: 600; color: #40363A; }
 .kf .w i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
-.kf .d { font-size: .8rem; color: #766C6A; margin: 2px 0 0 16px; }
+.kf .d { font-size: .82rem; color: #766C6A; margin: 3px 0 0 16px; line-height: 1.45; }
 @media (max-width: 800px) { .kf-wrap { grid-template-columns: 1fr; } }
 
 /* Personas: a roster with size and mini meters, no boxes or dividers */
@@ -605,13 +605,13 @@ def cluster_report(df, col, centroid=False):
 
         stitle("Key insights")
         facts = [
-            (f"{info[big]['n'] / total:.0%}", big, f"{info[big]['n']} customers, largest segment"),
-            (f"{info[top]['sp']:.0f}/100", top, "highest spending score"),
+            ("Largest segment", big, f"{info[big]['n']} customers, {info[big]['n'] / total:.0%} of the base"),
+            ("Highest spending", top, f"Average spending score {info[top]['sp']:.0f}/100"),
         ]
         if z(gap) > 1:
-            facts.append((f"${info[gap]['inc']:.0f}k", gap,
-                          f"income, yet spending only {info[gap]['sp']:.0f}/100"))
-        facts.append((f"{info[young]['age']:.0f} yrs", young, "youngest average age"))
+            facts.append(("Untapped potential", gap,
+                          f"Income ${info[gap]['inc']:.0f}k, but spending score only {info[gap]['sp']:.0f}/100"))
+        facts.append(("Youngest group", young, f"Average age {info[young]['age']:.0f} years"))
         st.markdown(
             '<div class="kf-wrap">' + "".join(
                 f'<div class="kf" style="--c:{info[cid]["color"]}"><div class="n">{num}</div>'
