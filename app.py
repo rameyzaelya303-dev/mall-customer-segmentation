@@ -32,24 +32,24 @@ MUTED = "#6E6E73"
 LINE = "#E9ECF1"
 ACCENT = "#0071E3"
 
-# Muted, coordinated palette. Distinct hues remain identifiable without looking neon.
-BLUE = "#527A9F"
-ORANGE = "#B58A68"
-GREEN = "#78988A"
-PURPLE = "#9185A6"
-RED = "#B77F7B"
-TEAL = "#6F9B9B"
-AMBER = "#B4A16F"
-INDIGO = "#6F7F9D"
-GRAY = "#9299A2"
+# Coordinated palette: lively enough to distinguish categories, without neon tones.
+BLUE = "#397EAD"
+ORANGE = "#D28A43"
+GREEN = "#4E9877"
+PURPLE = "#8A70B2"
+RED = "#C66F75"
+TEAL = "#459A9A"
+AMBER = "#B99A3E"
+INDIGO = "#647FB0"
+GRAY = "#858D98"
 
 CLUSTER_PALETTE = [BLUE, ORANGE, GREEN, PURPLE, RED, TEAL, AMBER, INDIGO, GRAY]
 
 FITUR = ["Age", "Income", "Spending"]
-C_FITUR = {"Age": PURPLE, "Income": BLUE, "Spending": GREEN}
+C_FITUR = {"Age": PURPLE, "Income": BLUE, "Spending": TEAL}
 GENDER_PALETTE = {"Female": RED, "Male": BLUE}
-# Scenarios and models use related shades, not unrelated bright colors.
-SCENARIO_PALETTE = {"S1": "#527A9F", "S2": "#6F8EAA", "S3": "#8AA2B5", "S4": "#A6B7C5"}
+# Related but distinguishable colors across feature scenarios and algorithms.
+SCENARIO_PALETTE = {"S1": BLUE, "S2": TEAL, "S3": ORANGE, "S4": PURPLE}
 MODEL_PALETTE = {"K-Means": BLUE, "Hierarchical": GREEN, "DBSCAN": ORANGE}
 
 # =============================================================================
@@ -368,7 +368,7 @@ def draw_scatter(ax, df, col, info, centroid=False, legend=True):
             ax.scatter(sub["Income"].mean(), sub["Spending"].mean(), c=INK, marker="X",
                        s=78, edgecolor="white", linewidth=1.2, zorder=5)
     ax.set_xlabel("Annual Income (k$)")
-    ax.set_ylabel("Spending Score")
+    ax.set_ylabel("Spending Score (1–100)")
     if legend:
         ax.legend(fontsize=8.5, loc="upper left", bbox_to_anchor=(1.01, 1))
 
@@ -419,11 +419,11 @@ def cluster_report(df, col, centroid=False):
 
         chips = [
             ("Largest segment", big, f"{info[big]['n']} customers · {info[big]['n'] / total:.0%}"),
-            ("Top spender", top, f"Spending score {info[top]['sp']:.0f}"),
+            ("Top spender", top, f"Spending score {info[top]['sp']:.0f}/100"),
         ]
         if z(gap) > 1:
             chips.append(("Untapped potential", gap,
-                          f"Income ${info[gap]['inc']:.0f}k · Spending {info[gap]['sp']:.0f}"))
+                          f"Income ${info[gap]['inc']:.0f}k · Spending score {info[gap]['sp']:.0f}/100"))
         chips.append(("Youngest", young, f"Average age {info[young]['age']:.0f}"))
 
         stitle("Key insights")
@@ -442,7 +442,7 @@ def cluster_report(df, col, centroid=False):
             f'<div class="m">Cluster {i} · {d["n"]} customers · {d["n"] / total:.0%}</div>'
             f'<div class="st"><div><b>{d["age"]:.0f}</b><span>Age</span></div>'
             f'<div><b>${d["inc"]:.0f}k</b><span>Income</span></div>'
-            f'<div><b>{d["sp"]:.0f}</b><span>Spending</span></div></div>'
+            f'<div><b>{d["sp"]:.0f}/100</b><span>Spending score</span></div></div>'
             f'<div class="d">{d["desc"]}</div>'
             f'<div class="tp">→ {d["tip"]}</div></div>',
             unsafe_allow_html=True,
@@ -545,7 +545,7 @@ if halaman.startswith("1."):
     kpi(c[0], "Customers", len(df), BLUE)
     kpi(c[1], "Avg age", f"{df['Age'].mean():.0f}", PURPLE)
     kpi(c[2], "Avg income", f"${df['Income'].mean():.0f}k", ORANGE)
-    kpi(c[3], "Avg spending", f"{df['Spending'].mean():.0f}", GREEN)
+    kpi(c[3], "Avg spending score", f"{df['Spending'].mean():.0f}/100", TEAL)
     kpi(c[4], "Female", f"{(df['Gender'] == 'Female').mean():.0%}", RED)
 
     miss, dup = int(df.isna().sum().sum()), int(df.duplicated().sum())
@@ -625,8 +625,8 @@ if halaman.startswith("1."):
     ax.legend(title="")
     show(fig)
     top_age, low_age = ag["Spending"].idxmax(), ag["Spending"].idxmin()
-    takeaway(f"Age <b>{top_age}</b> spends most (<b>{ag.loc[top_age, 'Spending']:.0f}</b>); "
-             f"<b>{low_age}</b> spends least (<b>{ag.loc[low_age, 'Spending']:.0f}</b>).")
+    takeaway(f"Age <b>{top_age}</b> has the highest spending score (<b>{ag.loc[top_age, 'Spending']:.0f}/100</b>); "
+             f"<b>{low_age}</b> has the lowest (<b>{ag.loc[low_age, 'Spending']:.0f}/100</b>).")
 
     # Relationships
     stitle("Relationships")
@@ -722,13 +722,21 @@ elif halaman.startswith("3."):
         show(fig)
 
     best = hasil.loc[hasil.groupby("Skenario")["Silhouette"].idxmax()].set_index("Skenario")
-    fig, ax = plt.subplots(figsize=(5.8, 2.1))
-    bars = ax.bar(best.index, best["Silhouette"], color=[SCENARIO_PALETTE[s] for s in best.index], width=.6)
-    ax.bar_label(bars, labels=[f"{v:.3f}  (k={int(k_)})" for v, k_ in zip(best["Silhouette"], best["k"])],
-                 padding=3, fontweight="bold")
-    ax.set_ylim(0, best["Silhouette"].max() * 1.25)
-    ax.set_title("Best silhouette per scenario")
-    show(fig)
+    left, center, right = st.columns([1, 2, 1])
+    with center:
+        fig, ax = plt.subplots(figsize=(4.8, 1.9))
+        bars = ax.bar(best.index, best["Silhouette"],
+                      color=[SCENARIO_PALETTE[s] for s in best.index], width=.48)
+        ax.bar_label(
+            bars,
+            labels=[f"{v:.3f} · k={int(k_)}" for v, k_ in zip(best["Silhouette"], best["k"])],
+            padding=2, fontweight="bold", fontsize=8
+        )
+        ax.set_ylim(0, best["Silhouette"].max() * 1.22)
+        ax.set_title("Best silhouette per scenario", fontsize=9.5, pad=7)
+        ax.tick_params(axis="both", labelsize=8)
+        fig.tight_layout(pad=.7)
+        show(fig)
 
     win = best["Silhouette"].idxmax()
     takeaway(f"Best: <b>{win}</b> with k = <b>{int(best.loc[win, 'k'])}</b> "
