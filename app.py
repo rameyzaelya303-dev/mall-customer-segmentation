@@ -218,7 +218,8 @@ html, body, .stApp, [class*="css"] {
 .kpi:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(60,40,52,.05), 0 8px 20px rgba(60,40,52,.05); }
 .kpi .bar { width: 26px; height: 4px; border-radius: 8px; margin-bottom: 12px; }
 .kpi .v { font-size: 1.75rem; font-weight: 700; letter-spacing: -.04em; line-height: 1.12; color: #332B2D; }
-.kpi .l { font-size: .78rem; color: #766C6A; margin-top: 6px; line-height: 1.35; }
+.kpi .l { font-size: .78rem; color: #766C6A; margin-top: 6px; line-height: 1.35; display: flex; align-items: center; gap: 6px; }
+.kpi .l svg { width: 15px; height: 15px; flex: none; stroke: #8C7C84; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .chip {
     min-height: 100px; padding: 13px 14px 14px; margin: 0 0 10px;
@@ -402,10 +403,21 @@ def takeaway(text):
     st.markdown(f'<div class="take">{text}</div>', unsafe_allow_html=True)
 
 
-def kpi(col, label, value, color=ACCENT):
+KPI_ICONS = {
+    "users": '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/>'
+             '<path d="M16 5.3a3 3 0 0 1 0 5.4M18 14c2 .7 3 2.4 3 5"/>',
+    "calendar": '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    "cash": '<rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.5"/>',
+    "bag": '<path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>',
+    "female": '<circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/>',
+}
+
+
+def kpi(col, label, value, color=ACCENT, icon=None):
+    svg = f'<svg viewBox="0 0 24 24">{KPI_ICONS[icon]}</svg>' if icon else ""
     col.markdown(
         f'<div class="kpi"><div class="bar" style="background:{color}"></div>'
-        f'<div class="v">{value}</div><div class="l">{label}</div></div>',
+        f'<div class="v">{value}</div><div class="l">{svg}<span>{label}</span></div></div>',
         unsafe_allow_html=True,
     )
 
@@ -778,11 +790,11 @@ if halaman.startswith("1."):
     header("Step 1", "Data & EDA")
 
     c = st.columns(5)
-    kpi(c[0], "Customers", len(df), BLUE)
-    kpi(c[1], "Avg age", f"{df['Age'].mean():.0f}", PURPLE)
-    kpi(c[2], "Avg income", f"${df['Income'].mean():.0f}k", ORANGE)
-    kpi(c[3], "Avg spending score", f"{df['Spending'].mean():.0f}/100", TEAL)
-    kpi(c[4], "Female", f"{(df['Gender'] == 'Female').mean():.0%}", RED)
+    kpi(c[0], "Customers", len(df), BLUE, "users")
+    kpi(c[1], "Avg age", f"{df['Age'].mean():.0f}", PURPLE, "calendar")
+    kpi(c[2], "Avg income", f"${df['Income'].mean():.0f}k", ORANGE, "cash")
+    kpi(c[3], "Avg spending score", f"{df['Spending'].mean():.0f}/100", TEAL, "bag")
+    kpi(c[4], "Female", f"{(df['Gender'] == 'Female').mean():.0%}", RED, "female")
 
     miss, dup = int(df.isna().sum().sum()), int(df.duplicated().sum())
     takeaway("Data is <b>clean</b>: no missing values or duplicates." if miss == 0 and dup == 0
