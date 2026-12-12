@@ -95,165 +95,193 @@ plt.rcParams.update(
 st.markdown(
     """
 <style>
-/* A restrained, Streamlit-friendly dashboard style. */
+/* Dashboard styling: warm, structured, and restrained. */
+:root {
+    --ink: #332B2D;
+    --muted: #766C6A;
+    --hairline: #EADFE3;
+    --surface: #FFFFFF;
+    --canvas: #FFFCFD;
+}
 html, body, .stApp, [class*="css"] {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-    color: #332B2D;
+    color: var(--ink);
 }
-.stApp { background: #FFFCFD; }
+.stApp { background: var(--canvas); }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] {
-    max-width: 1180px;
-    padding-top: 1.6rem;
-    padding-bottom: 2.8rem;
+    max-width: 1240px;
+    padding-top: 1.45rem;
+    padding-bottom: 3rem;
 }
+/* Keep the navigation area light and distinct from the canvas. */
 [data-testid="stSidebar"] {
     background: #FBF6F8;
     border-right: 1px solid #F0E5EA;
 }
+[data-testid="stSidebar"] > div:first-child { background: #FBF6F8; }
 [data-testid="stSidebar"] [data-testid="stFileUploader"] section {
     background: #FFFFFF;
     border: 1px dashed #DCCBD2;
+    border-radius: 12px;
 }
 [data-testid="stSidebar"] [data-baseweb="select"] > div,
 [data-testid="stSidebar"] input { background: #FFFFFF !important; }
+[data-testid="stSidebar"] [role="radiogroup"] label {
+    border-radius: 9px;
+    padding: .22rem .4rem;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #F5E9EE; }
 
-/* Standard page and section hierarchy; no eyebrow/kicker labels. */
+/* Standard hierarchy, no eyebrow or kicker labels. */
 [data-testid="stMainBlockContainer"] h1 {
     color: #332B2D;
-    font-size: 2rem;
-    font-weight: 650;
-    letter-spacing: -0.035em;
-    line-height: 1.2;
-    margin: 0 0 .45rem 0;
+    font-size: 2.05rem;
+    font-weight: 680;
+    letter-spacing: -.04em;
+    line-height: 1.16;
+    margin: 0 0 .42rem 0;
 }
 .page-description {
     color: #766C6A;
     font-size: .98rem;
     line-height: 1.55;
-    margin: 0 0 1.8rem 0;
+    margin: 0 0 1.55rem 0;
+    max-width: 760px;
 }
 .stitle {
-    font-size: 1.16rem;
-    font-weight: 650;
-    letter-spacing: -0.015em;
-    margin: 2.1rem 0 .8rem 0;
+    font-size: 1.22rem;
+    font-weight: 680;
+    letter-spacing: -.025em;
+    margin: 2rem 0 .9rem 0;
     color: #40363A;
-    padding-bottom: .45rem;
-    border-bottom: 1px solid #EAE3E5;
+    padding: 0 0 .58rem 0;
+    border-bottom: 1px solid var(--hairline);
 }
 
-/* Neutral surfaces, restrained borders, minimal shadow. */
-.card, .kpi, .chip, .pc, .scn {
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-}
+/* KPI summary: stronger visual weight, retaining each original pastel accent. */
 .kpi {
-    padding: 9px 12px 12px 0;
-    margin-bottom: 10px;
-    border-bottom: 1px solid #EAE3E5;
-}
-.kpi .bar { width: 22px; height: 3px; border-radius: 0; margin-bottom: 9px; }
-.kpi .v {
-    font-size: 1.9rem;
-    font-weight: 650;
-    letter-spacing: -0.035em;
-    line-height: 1.15;
-}
-.kpi .l { font-size: .82rem; color: #766C6A; margin-top: 3px; }
-
-.chip {
-    padding: 7px 0 10px;
-    border-bottom: 1px solid #EAE3E5;
-    margin-bottom: 10px;
-}
-.chip .k {
-    font-size: .76rem;
-    font-weight: 600;
-    color: #766C6A;
-}
-.chip .k::before {
-    content: "";
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin: 0 7px 1px 0;
-    border-radius: 50%;
-    background: var(--c);
-}
-.chip .t { font-size: 1.08rem; font-weight: 650; margin: 3px 0 2px; }
-.chip .s { font-size: .84rem; color: #766C6A; }
-
-.pc {
-    padding: 12px 0 13px 15px;
-    border: 0;
-    border-left: 4px solid var(--c);
-    margin-bottom: 17px;
-    border-bottom: 1px solid #EAE3E5;
-}
-.pc .n { font-size: 1.08rem; font-weight: 650; color: #40363A; }
-.pc .m { font-size: .8rem; color: #766C6A; margin-top: 3px; }
-.pc .st { display: flex; gap: 20px; margin: 12px 0 10px; }
-.pc .st b { display: block; font-size: 1.35rem; font-weight: 650; color: #66515A; line-height: 1.15; }
-.pc .st span { font-size: .75rem; color: #766C6A; }
-.pc .d { font-size: .9rem; }
-
-.scn {
-    padding: 8px 0 10px 12px;
-    border: 0;
-    border-left: 3px solid var(--c);
+    position: relative;
     min-height: 112px;
+    padding: 15px 16px 14px;
+    margin: 0 0 9px;
+    background: #FFFFFF;
+    border: 1px solid #EDE3E7;
+    border-radius: 15px;
+    box-shadow: 0 2px 8px rgba(74, 43, 56, .035);
 }
-.scn .k { font-size: .75rem; font-weight: 650; color: #766C6A; letter-spacing: .035em; }
-.scn .t { font-size: 1.08rem; font-weight: 650; margin: 4px 0 6px; }
-.scn .s { font-size: .83rem; color: #766C6A; }
-.scn .v { font-size: 1.35rem; font-weight: 650; margin-top: 9px; }
+.kpi .bar { width: 27px; height: 4px; border-radius: 8px; margin-bottom: 11px; }
+.kpi .v {
+    font-size: 1.78rem;
+    font-weight: 680;
+    letter-spacing: -.04em;
+    line-height: 1.12;
+    color: #332B2D;
+}
+.kpi .l { font-size: .8rem; color: #766C6A; margin-top: 6px; line-height: 1.35; }
 
-/* Explanation panels: plain/transparent surface with only a left accent. */
+/* Key insight tiles: small, compact and color-coded, not oversized cards. */
+.chip {
+    min-height: 105px;
+    padding: 12px 13px 13px;
+    margin: 0 0 10px;
+    background: #FFFFFF;
+    border: 1px solid #EDE3E7;
+    border-top: 3px solid var(--c);
+    border-radius: 12px;
+    box-shadow: 0 2px 7px rgba(74, 43, 56, .025);
+}
+.chip .k { font-size: .75rem; font-weight: 650; color: #766C6A; }
+.chip .k::before {
+    content: ""; display: inline-block; width: 7px; height: 7px;
+    margin: 0 7px 1px 0; border-radius: 50%; background: var(--c);
+}
+.chip .t { font-size: 1.02rem; font-weight: 680; margin: 5px 0 3px; color: #40363A; }
+.chip .s { font-size: .8rem; color: #766C6A; line-height: 1.4; }
+
+/* Persona panels: preserve the cluster color as a clear left-side marker. */
+.pc {
+    padding: 15px 16px 16px 17px;
+    background: #FFFFFF;
+    border: 1px solid #EDE3E7;
+    border-left: 5px solid var(--c);
+    border-radius: 14px;
+    margin: 0 0 14px;
+    box-shadow: 0 3px 10px rgba(74, 43, 56, .035);
+}
+.pc .n { font-size: 1.08rem; font-weight: 680; color: #40363A; }
+.pc .m { font-size: .78rem; color: #766C6A; margin-top: 4px; }
+.pc .st {
+    display: flex; flex-wrap: wrap; gap: 23px;
+    margin: 13px 0 11px; padding: 11px 0;
+    border-top: 1px solid #F0E9EC; border-bottom: 1px solid #F0E9EC;
+}
+.pc .st b { display: block; font-size: 1.28rem; font-weight: 680; color: #66515A; line-height: 1.15; }
+.pc .st span { font-size: .73rem; color: #766C6A; }
+.pc .d { font-size: .88rem; line-height: 1.52; color: #51464A; }
+
+/* Feature scenarios: individual pastel marker, shared neutral surface. */
+.scn {
+    min-height: 132px;
+    padding: 13px 14px 14px;
+    background: #FFFFFF;
+    border: 1px solid #EDE3E7;
+    border-top: 4px solid var(--c);
+    border-radius: 13px;
+    box-shadow: 0 2px 8px rgba(74, 43, 56, .03);
+}
+.scn .k { font-size: .74rem; font-weight: 700; color: #766C6A; letter-spacing: .04em; }
+.scn .t { font-size: 1rem; font-weight: 680; margin: 5px 0 6px; color: #40363A; }
+.scn .s { font-size: .79rem; color: #766C6A; line-height: 1.45; }
+.scn .v { font-size: 1.28rem; font-weight: 680; margin-top: 10px; }
+
+/* Notes remain transparent: only the thick left accent is visible. */
 .take {
     background: transparent;
     border: 0;
     border-left: 4px solid #C87596;
     color: #51464A;
     border-radius: 0;
-    padding: 9px 0 9px 15px;
-    margin: 13px 0 7px;
-    font-size: .94rem;
-    line-height: 1.6;
+    padding: 8px 0 8px 15px;
+    margin: 14px 0 9px;
+    font-size: .92rem;
+    line-height: 1.58;
     box-shadow: none;
 }
-.take b { font-weight: 650; color: #493944; }
+.take b { font-weight: 680; color: #493944; }
 
+/* Give chart regions room without forcing every element into a card. */
+[data-testid="stPlotlyChart"], [data-testid="stPyplot"] {
+    border-radius: 12px;
+}
 [data-testid="stImage"] img {
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    padding: 0;
-    max-width: 100%;
+    background: transparent; border: 0; border-radius: 10px;
+    box-shadow: none; padding: 0; max-width: 100%;
 }
 .comp-legend {
-    font-size: .76rem;
-    line-height: 1.45;
-    color: #555D66;
-    min-height: 58px;
-    padding: 7px 9px;
-    border-top: 1px solid #EEF0F3;
+    font-size: .75rem; line-height: 1.5; color: #555D66;
+    min-height: 58px; padding: 9px 10px;
+    border-top: 1px solid #EDE3E7;
 }
 .comp-legend span { display: inline-block; margin: 1px 8px 2px 0; white-space: nowrap; }
 
 .stButton > button, .stDownloadButton > button {
-    border-radius: 5px;
+    border-radius: 9px;
     border: 1px solid #DCCBD2;
     color: #493944;
     background: #FFFFFF;
-    font-weight: 600;
+    font-weight: 620;
+    padding: .42rem .85rem;
+    transition: border-color .15s ease, background .15s ease;
 }
 .stButton > button:hover, .stDownloadButton > button:hover {
-    border-color: #C87596;
-    color: #493944;
+    border-color: #C87596; color: #493944; background: #FFF9FB;
+}
+@media (max-width: 800px) {
+    [data-testid="stMainBlockContainer"] { padding-left: 1rem; padding-right: 1rem; }
+    [data-testid="stMainBlockContainer"] h1 { font-size: 1.7rem; }
+    .kpi { min-height: 96px; padding: 12px; }
+    .kpi .v { font-size: 1.45rem; }
 }
 </style>
 """,
