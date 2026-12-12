@@ -95,10 +95,10 @@ plt.rcParams.update(
 st.markdown(
     """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lato:wght@400;700;900&family=Playfair+Display:wght@500;600;700&display=swap');
 
 html, body, .stApp, [class*="css"] {
-    font-family: 'DM Sans', -apple-system, 'Segoe UI', sans-serif;
+    font-family: 'Lato', 'Segoe UI', Arial, sans-serif;
     color: #382D35;
 }
 .stApp {
