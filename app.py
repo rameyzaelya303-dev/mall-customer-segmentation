@@ -324,6 +324,25 @@ html, body, .stApp, [class*="css"] {
 .path .pi span { font-size: .9rem; font-weight: 600; color: #40363A; }
 .path .pi b { margin-right: 7px; color: var(--accent); font-weight: 700; }
 
+/* Overview: map summary rows and next-step guide */
+.mapsum { display: flex; flex-direction: column; gap: 15px; margin: 4px 0 6px; }
+.mr { display: grid; grid-template-columns: 62px minmax(180px, 1.5fr) minmax(210px, 1.3fr); gap: 6px 22px; align-items: center; }
+.mr .cid { display: flex; align-items: center; gap: 8px; font-size: .9rem; font-weight: 700; color: #40363A; }
+.mr .cid i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.mr .tx b { display: block; font-size: .98rem; font-weight: 650; color: #332B2D; }
+.mr .tx span { font-size: .82rem; color: #766C6A; }
+.mr .ps { font-size: .9rem; font-weight: 600; color: #40363A; }
+.mr .ps span { display: block; font-size: .8rem; font-weight: 400; color: #766C6A; }
+.next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 48px; margin: 4px 0; }
+.nx { display: flex; gap: 12px; align-items: baseline; }
+.nx b { min-width: 14px; font-weight: 700; color: var(--accent); }
+.nx .t { font-size: .95rem; font-weight: 650; color: #332B2D; }
+.nx .d { font-size: .83rem; color: #766C6A; margin-top: 2px; line-height: 1.45; }
+@media (max-width: 800px) {
+    .mr { grid-template-columns: 1fr; }
+    .next { grid-template-columns: 1fr; }
+}
+
 /* Sidebar glossary */
 [data-testid="stSidebar"] [data-testid="stExpander"] {
     background: #FFFFFF; border: 1px solid #EBE3E8; border-radius: 12px;
@@ -656,7 +675,42 @@ def metric_row(m):
         hint="No fixed scale. Use it to compare settings")
 
 
-def cluster_report(df, col, centroid=False):
+MAP_POS = {
+    ("High", "High"): "Upper right", ("High", "Mid"): "Right, middle", ("High", "Low"): "Lower right",
+    ("Mid", "High"): "Top, middle", ("Mid", "Mid"): "Center of the map", ("Mid", "Low"): "Bottom, middle",
+    ("Low", "High"): "Upper left", ("Low", "Mid"): "Left, middle", ("Low", "Low"): "Lower left",
+}
+
+PERSONA_TAG = {
+    "VIP Shopper": "Highest-value customers",
+    "Affluent Moderate": "Room to grow their spending",
+    "Careful Saver": "High income, spending untapped",
+    "Trendy Spender": "Spend beyond their income",
+    "Everyday Shopper": "The steady middle",
+    "Selective Buyer": "Moderate income, low spending",
+    "Enthusiastic Shopper": "Big spenders on a smaller income",
+    "Budget Regular": "Regular and price-aware",
+    "Frugal Shopper": "Smallest budgets and spending",
+}
+
+
+def map_summary(info, total):
+    """Plain-language reading of where each segment sits on the Income vs Spending map."""
+    stitle("Map summary")
+    rows = []
+    for i in sorted(k for k in info if k != -1):
+        d = info[i]
+        il, sl = level_income(d["inc"]), level_spend(d["sp"])
+        rows.append(
+            f'<div class="mr" style="--c:{d["color"]}"><div class="cid"><i></i>C{i}</div>'
+            f'<div class="tx"><b>{d["name"]}</b><span>{PERSONA_TAG[PERSONA[(il, sl)][0]]}</span></div>'
+            f'<div class="ps">{MAP_POS[(il, sl)]}'
+            f'<span>Income ${d["inc"]:.0f}k · Spending {d["sp"]:.0f}/100</span></div></div>'
+        )
+    st.markdown('<div class="mapsum">' + "".join(rows) + '</div>', unsafe_allow_html=True)
+
+
+def cluster_report(df, col, centroid=False, after_segments=None):
     info = build_info(df, col)
     ids = sorted(info)
     valid = [i for i in ids if i != -1]
@@ -681,12 +735,10 @@ def cluster_report(df, col, centroid=False):
         ax.set_title("Composition")
         show(fig)
 
-    note = "Each dot is a customer, colored by its segment. The donut shows each segment's share."
-    if centroid:
-        note += " Dark X marks show segment centers."
     if -1 in ids:
-        note += " Gray × marks are customers outside any segment."
-    takeaway(note)
+        takeaway("Gray × marks are customers outside any segment.")
+    if after_segments is not None:
+        after_segments(info, total)
 
     # ---- Key insights ----
     if valid:
@@ -812,8 +864,6 @@ def cluster_report(df, col, centroid=False):
         ax.invert_yaxis()
         ax.set_title("Age distribution")
         show(fig)
-    takeaway("<b>Gender mix</b> shows the share of female and male customers in each segment. "
-             "In the age box plot, the box covers the middle half of customers and the line marks the median.")
 
     return info
 
@@ -918,14 +968,29 @@ if halaman == "Overview":
         ) + "</div>",
         unsafe_allow_html=True,
     )
-    takeaway("The segments below come from <b>K-Means</b> on income and spending with <b>5 segments</b>, "
-             "the starting point on step 3. Steps 4 and 5 test whether other methods find similar groups, "
-             "and step 6 compares all three.")
+    takeaway("Segments are built with <b>K-Means</b> on <b>income and spending score only</b>, both rescaled to "
+             "comparable ranges, and <b>5 segments</b> is a starting point rather than a verdict. Age and gender "
+             "are not used to form segments; they only describe them afterward. Steps 3 to 6 let you change these choices.")
 
     d_ov = df.copy()
     d_ov["Cluster"] = KMeans(n_clusters=5, n_init=10, random_state=42).fit_predict(X4)
     metric_row(metrik(X4, d_ov["Cluster"]))
-    cluster_report(d_ov, "Cluster", centroid=True)
+    cluster_report(d_ov, "Cluster", centroid=True, after_segments=map_summary)
+
+    stitle("Where to go next")
+    nxt = [("1", "Data & EDA", "Check that the data is clean, then see how age, income and spending are spread and related."),
+           ("2", "Feature Engineering", "See the four ways the customer data can be prepared before clustering."),
+           ("3", "K-Means", "Choose how many segments to make and read each segment's profile. Results can be downloaded."),
+           ("4", "Hierarchical", "Build segments by merging similar customers step by step, using a tree to decide the cut."),
+           ("5", "DBSCAN", "Find crowded groups and flag unusual customers as noise."),
+           ("6", "Model Comparison", "Put the three methods side by side on scores and segment maps.")]
+    st.markdown(
+        '<div class="next">' + "".join(
+            f'<div class="nx"><b>{n}</b><div><div class="t">{t}</div><div class="d">{d}</div></div></div>'
+            for n, t, d in nxt
+        ) + "</div>",
+        unsafe_allow_html=True,
+    )
 
 elif halaman.startswith("1."):
     header("Step 1", "Data & EDA")
@@ -969,9 +1034,8 @@ elif halaman.startswith("1."):
             notes.append(f"{k} ({n_out})")
     plt.tight_layout()
     show(fig)
-    takeaway((f"Outliers in <b>{', '.join(notes)}</b>: high earners, so they are kept." if notes
-              else "<b>No outliers</b> detected.")
-             + " In a box plot, the box covers the middle half of customers and dots past the whiskers are outliers.")
+    takeaway(f"Outliers in <b>{', '.join(notes)}</b>: high earners, so they are kept." if notes
+             else "<b>No outliers</b> detected.")
 
     # Gender
     stitle("Gender")
@@ -1040,7 +1104,7 @@ elif halaman.startswith("1."):
         show(fig)
     r_is = df[FITUR].corr().loc["Income", "Spending"]
     takeaway(f"Income–Spending correlation is only <b>{r_is:.2f}</b>, yet the points form clear groups. "
-             "A good fit for clustering. Correlation runs from −1 to 1, and values near 0 mean little relationship.")
+             "A good fit for clustering.")
 
 # =============================================================================
 # 2. FEATURE ENGINEERING
