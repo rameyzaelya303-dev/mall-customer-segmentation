@@ -569,7 +569,7 @@ def label(cid, info):
 @st.cache_data
 def load_data(file):
     df = pd.read_csv(file)
-    df = df.rename(columns={"Annual Income (k$)": "Income", "Spending Score (1-100)": "Spending"})
+    df = df.rename(columns={"Annual Income (k$)": "Income", "Spending Score (1-100)": "Spending", "Genre": "Gender"})
 
     missing = [c for c in ["Age", "Income", "Spending", "Gender"] if c not in df.columns]
     if missing:
@@ -727,7 +727,7 @@ def cluster_report(df, col, centroid=False, after_segments=None):
     with c2:
         fig, ax = plt.subplots(figsize=(3.5, 3.4))
         ax.pie([info[i]["n"] for i in ids], colors=[info[i]["color"] for i in ids],
-               labels=[f"C{i}" for i in ids], autopct="%1.0f%%", pctdistance=.78,
+               labels=["Noise" if i == -1 else f"C{i}" for i in ids], autopct="%1.0f%%", pctdistance=.78,
                wedgeprops=dict(width=.42, edgecolor="white", linewidth=2),
                textprops=dict(fontsize=9, color=INK, weight="bold"))
         ax.text(0, 0, f"{total}", ha="center", va="center", fontsize=24, weight="bold", color=INK)
@@ -1034,8 +1034,12 @@ elif halaman.startswith("1."):
             notes.append(f"{k} ({n_out})")
     plt.tight_layout()
     show(fig)
-    takeaway(f"Outliers in <b>{', '.join(notes)}</b>: high earners, so they are kept." if notes
-             else "<b>No outliers</b> detected.")
+    if not notes:
+        takeaway("<b>No outliers</b> detected.")
+    elif all(n_.startswith("Income") for n_ in notes):
+        takeaway(f"Outliers in <b>{', '.join(notes)}</b>: high earners, so they are kept.")
+    else:
+        takeaway(f"Outliers in <b>{', '.join(notes)}</b>: they look like real customers rather than errors, so they are kept.")
 
     # Gender
     stitle("Gender")
@@ -1212,8 +1216,8 @@ elif halaman.startswith("3."):
         show(fig)
 
     win = best["Silhouette"].idxmax()
-    note = (" Extra features add noise." if win == "S4"
-            else " Scenarios use different feature spaces, so compare scores with care.")
+    note = (" Extra features add noise here." if win == "S4" else "") + \
+        " Scores from different feature sets are not strictly comparable."
     takeaway(f"Best: <b>{win}</b> with k = <b>{int(best.loc[win, 'k'])}</b> "
              f"(silhouette <b>{best.loc[win, 'Silhouette']:.3f}</b>)." + note)
 
@@ -1328,9 +1332,8 @@ elif halaman.startswith("5."):
     kpi(a, "Clusters", n_cl, BLUE, hint="Dense groups found")
     kpi(b, "Noise", f"{(~mask).sum()} · {(~mask).mean():.0%}", ORANGE, hint="Customers not placed in any segment")
     if n_cl >= 2 and mask.sum() > 1:
-        kpi(c, "Silhouette (without noise)",
-            f"{silhouette_score(X4[mask], d_db.loc[mask, 'Cluster_DB']):.3f}", GREEN,
-            hint=sil_hint(silhouette_score(X4[mask], d_db.loc[mask, 'Cluster_DB'])))
+        sil_db = silhouette_score(X4[mask], d_db.loc[mask, "Cluster_DB"])
+        kpi(c, "Silhouette (without noise)", f"{sil_db:.3f}", GREEN, hint=sil_hint(sil_db))
     else:
         kpi(c, "Silhouette", "–", GRAY)
         st.warning("Fewer than 2 clusters. Adjust eps or min_samples.")
