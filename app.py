@@ -946,10 +946,6 @@ halaman = st.sidebar.radio(
     label_visibility="collapsed",
 )
 
-side_label("Help")
-with st.sidebar.expander("Glossary"):
-    st.markdown(GLOSSARY)
-
 # =============================================================================
 # 1. EDA
 # =============================================================================
@@ -1353,13 +1349,14 @@ elif halaman.startswith("5."):
 else:
     header("Step 6", "Model Comparison")
 
-    side_label("Parameters")
-    k = st.sidebar.slider("Segments for K-Means & Hierarchical (k)", 2, 10, 5,
-                    help="The number of groups used by both K-Means and Hierarchical.")
-    eps = st.sidebar.slider("DBSCAN neighbor distance (eps)", 0.1, 1.0, 0.3, 0.05,
-                       help="The largest distance at which two customers still count as neighbors.")
-    ms = st.sidebar.slider("DBSCAN minimum customers (min_samples)", 3, 12, 7,
-                       help="How many customers must sit close together to form a group.")
+    stitle("Parameters")
+    p1, p2, p3 = st.columns(3)
+    k = p1.slider("Segments for K-Means & Hierarchical (k)", 2, 10, 5,
+                  help="The number of groups used by both K-Means and Hierarchical.")
+    eps = p2.slider("DBSCAN neighbor distance (eps)", 0.1, 1.0, 0.3, 0.05,
+                    help="The largest distance at which two customers still count as neighbors.")
+    ms = p3.slider("DBSCAN minimum customers (min_samples)", 3, 12, 7,
+                   help="How many customers must sit close together to form a group.")
 
     d = df.copy()
     d["K-Means"] = KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X4)
@@ -1431,5 +1428,9 @@ else:
 # =============================================================================
 # FOOTER
 # =============================================================================
+side_label("Help")
+with st.sidebar.expander("Glossary"):
+    st.markdown(GLOSSARY)
+
 st.sidebar.markdown('<div class="eyebrow">About</div>', unsafe_allow_html=True)
 st.sidebar.caption("DMV Final Project B · Kayla · Tazkira · Rameyza")
