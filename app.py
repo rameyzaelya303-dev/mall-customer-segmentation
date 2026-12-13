@@ -535,7 +535,7 @@ def build_scenarios(df):
 
 
 @st.cache_data
-def kmeans_grid(_scenarios, k_min, k_max):
+def kmeans_grid(_scenarios, k_min, k_max, data_key):
     rows = []
     for nama, X in _scenarios.items():
         for k in range(k_min, k_max + 1):
@@ -549,7 +549,7 @@ def kmeans_grid(_scenarios, k_min, k_max):
 
 
 @st.cache_data
-def dbscan_grid(_X):
+def dbscan_grid(_X, data_key):
     rows = []
     for eps in np.round(np.arange(0.2, 0.8, 0.05), 2):
         for ms in range(3, 9):
@@ -757,7 +757,7 @@ sumber = upload if upload is not None else "Mall_Customers.csv"
 try:
     df = load_data(sumber)
 except FileNotFoundError:
-    st.error("`Mall_Customers.csv` not found. Upload it in the sidebar or place it next to `app.py`.")
+    st.error("`Mall_Customers.csv` not found. Upload it in the sidebar, or add it to the repository root next to `app.py` before deploying.")
     st.stop()
 except Exception as e:
     st.error(f"Unable to load the dataset: {e}")
@@ -774,6 +774,8 @@ st.sidebar.markdown(
 
 scenarios = build_scenarios(df)
 X4 = scenarios["S4"]
+# Part of the cache key, so the grids recompute when a different CSV is uploaded.
+data_key = str(int(pd.util.hash_pandas_object(df[["Age", "Income", "Spending", "Gender"]], index=True).sum()))
 
 side_label("Navigate")
 halaman = st.sidebar.radio(
@@ -953,7 +955,7 @@ elif halaman.startswith("3."):
 
     side_label("Parameters")
     k_min, k_max = st.sidebar.slider("k range", 2, 12, (2, 10))
-    hasil = kmeans_grid(scenarios, k_min, k_max)
+    hasil = kmeans_grid(scenarios, k_min, k_max, data_key)
 
     c1, c2 = st.columns(2)
     with c1:
@@ -991,8 +993,10 @@ elif halaman.startswith("3."):
         show(fig)
 
     win = best["Silhouette"].idxmax()
+    note = (" Extra features add noise." if win == "S4"
+            else " Scenarios use different feature spaces, so compare scores with care.")
     takeaway(f"Best: <b>{win}</b> with k = <b>{int(best.loc[win, 'k'])}</b> "
-             f"(silhouette <b>{best.loc[win, 'Silhouette']:.3f}</b>). Extra features add noise.")
+             f"(silhouette <b>{best.loc[win, 'Silhouette']:.3f}</b>)." + note)
 
     stitle("Final model")
     c1, c2 = st.columns(2)
@@ -1032,11 +1036,17 @@ elif halaman.startswith("4."):
     takeaway(f"Cut at <b>{garis}</b> gives <b>{n_cut} clusters</b>.")
 
     n_cl = st.slider("Clusters to use", 2, 10, 5)
+    if n_cl != n_cut:
+        st.caption(f"The cut-off line gives {n_cut} clusters but the model below uses {n_cl}. "
+                   "Adjust the cut-off or the slider to match.")
     d_hc = df.copy()
     d_hc["Cluster_H"] = AgglomerativeClustering(n_clusters=n_cl, linkage="ward").fit_predict(X4)
 
     metric_row(metrik(X4, d_hc["Cluster_H"]))
     cluster_report(d_hc, "Cluster_H")
+
+    st.download_button("Download results (CSV)", d_hc.to_csv(index=False).encode("utf-8"),
+                       "hasil_hierarchical.csv", "text/csv")
 
 # =============================================================================
 # 5. DBSCAN
@@ -1060,7 +1070,7 @@ elif halaman.startswith("5."):
         st.caption("Pick eps where the curve bends sharply.")
 
     stitle("Silhouette by eps × min_samples")
-    grid = dbscan_grid(X4).pivot(index="min_samples", columns="eps", values="Silhouette")
+    grid = dbscan_grid(X4, data_key).pivot(index="min_samples", columns="eps", values="Silhouette")
     fig, ax = plt.subplots(figsize=(8.0, 2.6))
     sns.heatmap(grid, annot=True, fmt=".2f", cmap="Blues", ax=ax, cbar=False,
                 linewidths=2, linecolor="white", annot_kws=dict(fontsize=8))
@@ -1094,6 +1104,9 @@ elif halaman.startswith("5."):
         st.warning("Fewer than 2 clusters. Adjust eps or min_samples.")
 
     cluster_report(d_db, "Cluster_DB")
+
+    st.download_button("Download results (CSV)", d_db.to_csv(index=False).encode("utf-8"),
+                       "hasil_dbscan.csv", "text/csv")
 
     if (~mask).mean() > .2:
         takeaway("Over <b>20% noise</b>: the silhouette score may look better than it really is.")
@@ -1165,7 +1178,15 @@ else:
         chip(cols[1], "Davies-Bouldin", best_dbi, f"{res[best_dbi]['DBI']:.3f}", MODEL_PALETTE[best_dbi])
         chip(cols[2], "Calinski-Harabasz", best_ch, f"{res[best_ch]['CH']:.0f}", MODEL_PALETTE[best_ch])
 
-    takeaway("For marketing, <b>K-Means with k = 5</b> is the most practical: clear segments, no noise.")
+    winners = [best_sil, best_dbi, best_ch]
+    leader = max(set(winners), key=winners.count)
+    msg = f"At k = <b>{k}</b>, <b>{leader}</b> leads on <b>{winners.count(leader)} of 3</b> metrics."
+    if "DBSCAN" not in res:
+        msg += " DBSCAN found fewer than 2 clusters with these settings."
+    elif noise_pct > 0:
+        msg += (f" DBSCAN leaves <b>{int((~mask).sum())}</b> customers ({noise_pct:.0f}%) unassigned and its "
+                "scores exclude them, so it is not directly comparable.")
+    takeaway(msg)
 
 # =============================================================================
 # FOOTER
