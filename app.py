@@ -314,6 +314,25 @@ html, body, .stApp, [class*="css"] {
     .fe-r { grid-template-columns: 1fr 1fr; }
 }
 
+/* Small interpretation line inside a metric card */
+.kpi .h { font-size: .74rem; color: #8A7881; margin-top: 4px; line-height: 1.35; }
+
+/* Workflow strip on the overview page */
+.path { display: flex; flex-wrap: wrap; gap: 14px 44px; margin: 2px 0 8px; }
+.path .gl { font-size: .78rem; color: #8A7881; margin-bottom: 6px; }
+.path .pi { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.path .pi span { font-size: .9rem; font-weight: 600; color: #40363A; }
+.path .pi b { margin-right: 7px; color: var(--accent); font-weight: 700; }
+
+/* Sidebar glossary */
+[data-testid="stSidebar"] [data-testid="stExpander"] {
+    background: #FFFFFF; border: 1px solid #EBE3E8; border-radius: 12px;
+}
+[data-testid="stSidebar"] [data-testid="stExpander"] summary p { font-size: .88rem; font-weight: 600; }
+[data-testid="stSidebar"] [data-testid="stExpander"] [data-testid="stMarkdownContainer"] p {
+    font-size: .8rem; line-height: 1.5; color: #51464A; margin-bottom: .55rem;
+}
+
 /* Takeaway callout */
 .take {
     background: transparent; border: 0; border-left: 4px solid #C87596;
@@ -413,11 +432,12 @@ KPI_ICONS = {
 }
 
 
-def kpi(col, label, value, color=ACCENT, icon=None):
+def kpi(col, label, value, color=ACCENT, icon=None, hint=None):
     svg = f'<svg viewBox="0 0 24 24">{KPI_ICONS[icon]}</svg>' if icon else ""
+    extra = f'<div class="h">{hint}</div>' if hint else ""
     col.markdown(
         f'<div class="kpi"><div class="bar" style="background:{color}"></div>'
-        f'<div class="v">{value}</div><div class="l">{svg}<span>{label}</span></div></div>',
+        f'<div class="v">{value}</div><div class="l">{svg}<span>{label}</span></div>{extra}</div>',
         unsafe_allow_html=True,
     )
 
@@ -465,6 +485,21 @@ PERSONA = {
 }
 
 
+# One fixed color per persona, so the same persona looks the same on every page and model.
+PERSONA_COLOR = {
+    "VIP Shopper": PINK, "Careful Saver": BLUE, "Enthusiastic Shopper": YELLOW,
+    "Frugal Shopper": PURPLE, "Everyday Shopper": GREEN, "Affluent Moderate": TEAL,
+    "Trendy Spender": PEACH, "Selective Buyer": LILAC, "Budget Regular": ROSE,
+}
+
+
+def mix(c1, c2, t):
+    """Blend hex color c1 toward c2 by fraction t."""
+    a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b))
+
+
 def level_income(x):
     return "Low" if x < 40 else ("Mid" if x < 70 else "High")
 
@@ -475,7 +510,7 @@ def level_spend(x):
 
 def build_info(df, col):
     """Name, color, and short description for each cluster."""
-    info, used, idx = {}, {}, 0
+    info, base = {}, {}
     for cid in sorted(df[col].unique()):
         sub = df[df[col] == cid]
         age, inc, sp = sub["Age"].mean(), sub["Income"].mean(), sub["Spending"].mean()
@@ -485,15 +520,23 @@ def build_info(df, col):
                              inc=inc, sp=sp, desc="These customers do not fit any dense cluster. They are treated as outliers and worth reviewing separately.",
                              tip="")
             continue
+        base[cid] = (*PERSONA[(level_income(inc), level_spend(sp))], age, inc, sp, len(sub))
 
-        name, desc, tip = PERSONA[(level_income(inc), level_spend(sp))]
-        used[name] = used.get(name, 0) + 1
-        if used[name] > 1:
-            name = f"{name} #{used[name]}"
+    counts = {}
+    for v in base.values():
+        counts[v[0]] = counts.get(v[0], 0) + 1
 
-        info[cid] = dict(name=name, color=CLUSTER_PALETTE[idx % len(CLUSTER_PALETTE)],
-                         n=len(sub), age=age, inc=inc, sp=sp, desc=desc, tip=tip)
-        idx += 1
+    seen, taken = {}, set()
+    for cid, (name, desc, tip, age, inc, sp, n) in base.items():
+        k = seen.get(name, 0)
+        seen[name] = k + 1
+        # A repeated persona keeps its color family, a little darker each time, and is told apart by age.
+        color = PERSONA_COLOR[name] if k == 0 else mix(PERSONA_COLOR[name], INK, .16 * k)
+        shown = name if counts[name] == 1 else f"{name} (avg age {age:.0f})"
+        if shown in taken:
+            shown = f"{shown} #{k + 1}"
+        taken.add(shown)
+        info[cid] = dict(name=shown, color=color, n=n, age=age, inc=inc, sp=sp, desc=desc, tip=tip)
     return info
 
 
@@ -586,11 +629,31 @@ def draw_scatter(ax, df, col, info, centroid=False, legend=True):
         ax.legend(fontsize=8.5, loc="upper left", bbox_to_anchor=(1.01, 1))
 
 
+def sil_hint(v):
+    # Rough rule of thumb, not a strict cut-off.
+    if v >= 0.7:
+        return "Strong: segments are clearly separated"
+    if v >= 0.5:
+        return "Reasonable: segments are fairly distinct"
+    if v >= 0.25:
+        return "Weak: segments overlap somewhat"
+    return "Poor: segments barely differ"
+
+
+def dbi_hint(v):
+    if v < 1:
+        return "Segments are compact and well apart"
+    if v < 1.5:
+        return "Moderate separation"
+    return "Segments overlap noticeably"
+
+
 def metric_row(m):
     a, b, c = st.columns(3)
-    kpi(a, "Silhouette · higher is better", f"{m['Silhouette']:.3f}", BLUE)
-    kpi(b, "Davies-Bouldin · lower is better", f"{m['DBI']:.3f}", ORANGE)
-    kpi(c, "Calinski-Harabasz · higher is better", f"{m['CH']:.0f}", GREEN)
+    kpi(a, "Silhouette · higher is better", f"{m['Silhouette']:.3f}", BLUE, hint=sil_hint(m["Silhouette"]))
+    kpi(b, "Davies-Bouldin · lower is better", f"{m['DBI']:.3f}", ORANGE, hint=dbi_hint(m["DBI"]))
+    kpi(c, "Calinski-Harabasz · higher is better", f"{m['CH']:.0f}", GREEN,
+        hint="No fixed scale. Use it to compare settings")
 
 
 def cluster_report(df, col, centroid=False):
@@ -617,6 +680,13 @@ def cluster_report(df, col, centroid=False):
         ax.text(0, -.2, "customers", ha="center", va="center", fontsize=9, color=MUTED)
         ax.set_title("Composition")
         show(fig)
+
+    note = "Each dot is a customer, colored by its segment. The donut shows each segment's share."
+    if centroid:
+        note += " Dark X marks show segment centers."
+    if -1 in ids:
+        note += " Gray × marks are customers outside any segment."
+    takeaway(note)
 
     # ---- Key insights ----
     if valid:
@@ -686,6 +756,12 @@ def cluster_report(df, col, centroid=False):
             + '</div></div>'
         )
     st.markdown('<div class="roster">' + "".join(rows) + '</div>', unsafe_allow_html=True)
+    rule = ("Persona names come from each segment's average income and spending score. "
+            "Income is Low below 40k, Mid from 40k to 69k, High from 70k. "
+            "Spending is Low below 40, Mid from 40 to 59, High from 60.")
+    if any("(avg age" in info[i]["name"] for i in ids):
+        rule += " Segments that share a persona are told apart by average age."
+    takeaway(rule)
 
     if not valid:
         return info
@@ -736,8 +812,43 @@ def cluster_report(df, col, centroid=False):
         ax.invert_yaxis()
         ax.set_title("Age distribution")
         show(fig)
+    takeaway("<b>Gender mix</b> shows the share of female and male customers in each segment. "
+             "In the age box plot, the box covers the middle half of customers and the line marks the median.")
 
     return info
+
+
+GLOSSARY = """
+**Segment (cluster)**: a group of customers with similar income, spending and sometimes age.
+
+**Persona**: a plain name for a segment, based on its average income and spending score.
+
+**Spending score**: a 1 to 100 score in the dataset. Higher means the customer spends more at the mall.
+
+**Feature / dimension**: a piece of customer information the model uses. Dimensions are the number of columns it sees.
+
+**Standardized**: values rescaled to a comparable range so no feature dominates.
+
+**One-hot encoded**: each category turned into its own 0/1 column.
+
+**K-Means (k)**: splits customers into k groups around center points. You choose k.
+
+**Hierarchical**: merges the most similar customers step by step into a tree (dendrogram). Cutting the tree gives the groups.
+
+**DBSCAN**: finds crowded areas. eps is how close two customers must be to count as neighbors. min_samples is how many customers make a crowd.
+
+**Noise**: customers DBSCAN leaves outside every segment, also called outliers.
+
+**Inertia and elbow**: inertia shows how tightly customers sit around their segment center (lower is tighter). The elbow is where adding segments stops helping much.
+
+**Silhouette**: how clearly segments are separated, from -1 to 1. Roughly, above 0.5 is reasonably distinct and below 0.25 is weak.
+
+**Davies-Bouldin**: lower is better. Below about 1 usually means compact, well-separated segments.
+
+**Calinski-Harabasz**: higher is better. It has no fixed scale, so use it to compare options.
+
+**Skew and p-value**: skew shows how lopsided a distribution is. A p-value below 0.05 suggests a real difference between groups.
+"""
 
 
 # =============================================================================
@@ -780,15 +891,43 @@ data_key = str(int(pd.util.hash_pandas_object(df[["Age", "Income", "Spending", "
 side_label("Navigate")
 halaman = st.sidebar.radio(
     "Page",
-    ["1. Data & EDA", "2. Feature Engineering", "3. K-Means",
+    ["Overview", "1. Data & EDA", "2. Feature Engineering", "3. K-Means",
      "4. Hierarchical", "5. DBSCAN", "6. Model Comparison"],
     label_visibility="collapsed",
 )
 
+side_label("Help")
+with st.sidebar.expander("Glossary"):
+    st.markdown(GLOSSARY)
+
 # =============================================================================
 # 1. EDA
 # =============================================================================
-if halaman.startswith("1."):
+if halaman == "Overview":
+    header("Start here", "Overview")
+
+    stitle("Workflow")
+    flow = [("Understand the data", [("1", "Data & EDA"), ("2", "Feature Engineering")]),
+            ("Try three methods", [("3", "K-Means"), ("4", "Hierarchical"), ("5", "DBSCAN")]),
+            ("Compare", [("6", "Model Comparison")])]
+    st.markdown(
+        '<div class="path">' + "".join(
+            f'<div><div class="gl">{g}</div><div class="pi">'
+            + "".join(f"<span><b>{n}</b>{t}</span>" for n, t in items) + "</div></div>"
+            for g, items in flow
+        ) + "</div>",
+        unsafe_allow_html=True,
+    )
+    takeaway("The segments below come from <b>K-Means</b> on income and spending with <b>5 segments</b>, "
+             "the starting point on step 3. Steps 4 and 5 test whether other methods find similar groups, "
+             "and step 6 compares all three.")
+
+    d_ov = df.copy()
+    d_ov["Cluster"] = KMeans(n_clusters=5, n_init=10, random_state=42).fit_predict(X4)
+    metric_row(metrik(X4, d_ov["Cluster"]))
+    cluster_report(d_ov, "Cluster", centroid=True)
+
+elif halaman.startswith("1."):
     header("Step 1", "Data & EDA")
 
     c = st.columns(5)
@@ -812,6 +951,9 @@ if halaman.startswith("1."):
     plt.tight_layout()
     show(fig)
 
+    takeaway("<b>Skew</b> shows how lopsided a spread is. Near 0 is balanced; a larger positive number means "
+             "a few very high values stretch one side.")
+
     # Outliers
     stitle("Outliers")
     fig, axes = plt.subplots(1, 3, figsize=(12, 2.1))
@@ -827,8 +969,9 @@ if halaman.startswith("1."):
             notes.append(f"{k} ({n_out})")
     plt.tight_layout()
     show(fig)
-    takeaway(f"Outliers in <b>{', '.join(notes)}</b>: high earners, so they are kept." if notes
-             else "<b>No outliers</b> detected.")
+    takeaway((f"Outliers in <b>{', '.join(notes)}</b>: high earners, so they are kept." if notes
+              else "<b>No outliers</b> detected.")
+             + " In a box plot, the box covers the middle half of customers and dots past the whiskers are outliers.")
 
     # Gender
     stitle("Gender")
@@ -862,7 +1005,10 @@ if halaman.startswith("1."):
         ax.set_title("Mann-Whitney p-value")
         show(fig)
     if all(p > .05 for p in pv.values()):
-        takeaway("<b>No significant gender difference</b> (all p > 0.05), so gender is a weak segmentation basis.")
+        takeaway("<b>No significant gender difference</b> (all p > 0.05, every bar above the dashed line), "
+                 "so gender is a weak segmentation basis.")
+    else:
+        takeaway("Bars below the dashed line (p < 0.05) point to a real difference between female and male customers on that measure.")
 
     # Age group
     stitle("Age groups")
@@ -894,7 +1040,7 @@ if halaman.startswith("1."):
         show(fig)
     r_is = df[FITUR].corr().loc["Income", "Spending"]
     takeaway(f"Income–Spending correlation is only <b>{r_is:.2f}</b>, yet the points form clear groups. "
-             "A good fit for clustering.")
+             "A good fit for clustering. Correlation runs from −1 to 1, and values near 0 mean little relationship.")
 
 # =============================================================================
 # 2. FEATURE ENGINEERING
@@ -919,6 +1065,10 @@ elif halaman.startswith("2."):
         '<div>Processing</div><div class="dm">Dimensions</div></div>' + fe_rows + '</div>',
         unsafe_allow_html=True,
     )
+
+    takeaway("<b>Standardized</b> means each feature is rescaled to a comparable range so none dominates the distance calculation. "
+             "<b>One-hot encoded</b> turns each category (such as Low, Mid, High) into its own 0/1 column, "
+             "which is why S3 has more <b>dimensions</b>: the number of columns the model sees.")
 
     stitle("Standardization")
     raw = df[["Income", "Spending"]]
@@ -954,7 +1104,8 @@ elif halaman.startswith("3."):
     header("Step 3", "K-Means")
 
     side_label("Parameters")
-    k_min, k_max = st.sidebar.slider("k range", 2, 12, (2, 10))
+    k_min, k_max = st.sidebar.slider("Segments to test (k range)", 2, 12, (2, 10),
+                                    help="The range of segment counts to compare. The charts show how each count scores so you can pick a good one.")
     hasil = kmeans_grid(scenarios, k_min, k_max, data_key)
 
     c1, c2 = st.columns(2)
@@ -974,6 +1125,10 @@ elif halaman.startswith("3."):
         ax.set_xlabel("k")
         ax.legend()
         show(fig)
+
+    takeaway("<b>Elbow:</b> inertia shows how tightly customers sit around their segment center. "
+             "Look for the bend where adding segments stops helping much. "
+             "<b>Silhouette:</b> higher means segments are more clearly separated.")
 
     best = hasil.loc[hasil.groupby("Skenario")["Silhouette"].idxmax()].set_index("Skenario")
     left, center, right = st.columns([1, 2, 1])
@@ -1000,8 +1155,10 @@ elif halaman.startswith("3."):
 
     stitle("Final model")
     c1, c2 = st.columns(2)
-    skn = c1.selectbox("Feature scenario", list(scenarios.keys()), index=3)
-    k_final = c2.slider("Clusters (k)", 2, 12, 5)
+    skn = c1.selectbox("Feature scenario", list(scenarios.keys()), index=3,
+                    help="Which customer information the model uses. S4 uses only income and spending. See Feature Engineering for all four.")
+    k_final = c2.slider("Number of segments (k)", 2, 12, 5,
+                       help="How many customer groups K-Means should create.")
 
     Xp = scenarios[skn]
     d_km = df.copy()
@@ -1020,8 +1177,10 @@ elif halaman.startswith("4."):
     header("Step 4", "Hierarchical")
 
     side_label("Parameters")
-    p = st.sidebar.slider("Dendrogram leaves", 5, 40, 20)
-    garis = st.sidebar.slider("Cut-off distance", 1.0, 20.0, 7.0, .5)
+    p = st.sidebar.slider("Branches shown (dendrogram leaves)", 5, 40, 20,
+                      help="How many branches of the tree are drawn. Only affects the chart, not the segments.")
+    garis = st.sidebar.slider("Cut-off height (distance)", 1.0, 20.0, 7.0, .5,
+                      help="Where the tree is cut. A higher line gives fewer, broader groups; a lower line gives more, smaller groups.")
 
     Z = linkage(X4, method="ward")
     fig, ax = plt.subplots(figsize=(8.2, 3.0))
@@ -1033,9 +1192,11 @@ elif halaman.startswith("4."):
     show(fig)
 
     n_cut = len(set(fcluster(Z, t=garis, criterion="distance")))
-    takeaway(f"Cut at <b>{garis}</b> gives <b>{n_cut} clusters</b>.")
+    takeaway(f"Cut at <b>{garis}</b> gives <b>{n_cut} clusters</b>. "
+             "Taller branches join customers who differ more, so cutting across a long vertical gap gives natural groups.")
 
-    n_cl = st.slider("Clusters to use", 2, 10, 5)
+    n_cl = st.slider("Number of segments to use", 2, 10, 5,
+                     help="How many groups the hierarchical model creates for the results below.")
     if n_cl != n_cut:
         st.caption(f"The cut-off line gives {n_cut} clusters but the model below uses {n_cl}. "
                    "Adjust the cut-off or the slider to match.")
@@ -1054,8 +1215,9 @@ elif halaman.startswith("4."):
 elif halaman.startswith("5."):
     header("Step 5", "DBSCAN")
 
-    stitle("k-distance")
-    ms_list = st.multiselect("min_samples", list(range(3, 11)), [4, 5, 7])
+    stitle("Neighbor distance (k-distance)")
+    ms_list = st.multiselect("Minimum customers per group (min_samples)", list(range(3, 11)), [4, 5, 7],
+                          help="How many customers must sit close together to count as a crowd. Each choice draws one curve.")
     if ms_list:
         fig, axes = plt.subplots(1, len(ms_list), figsize=(2.8 * len(ms_list), 2.3), sharey=True)
         axes = np.atleast_1d(axes)
@@ -1067,7 +1229,8 @@ elif halaman.startswith("5."):
         axes[0].set_ylabel("k-distance")
         plt.tight_layout()
         show(fig)
-        st.caption("Pick eps where the curve bends sharply.")
+        takeaway("Each curve shows how far every customer is from their nearest neighbors, sorted. "
+                 "A sharp bend is a good starting point for <b>eps</b>, the largest distance at which two customers still count as neighbors.")
 
     stitle("Silhouette by eps × min_samples")
     grid = dbscan_grid(X4, data_key).pivot(index="min_samples", columns="eps", values="Silhouette")
@@ -1076,6 +1239,8 @@ elif halaman.startswith("5."):
                 linewidths=2, linecolor="white", annot_kws=dict(fontsize=8))
     show(fig)
 
+    takeaway("Each cell is the silhouette score for one eps and min_samples pair. Darker is better, "
+             "and blank cells mean that setting did not find a usable clustering.")
     if grid.notna().any().any():
         r, e = np.unravel_index(np.nanargmax(grid.values), grid.shape)
         takeaway(f"Best: eps <b>{grid.columns[e]}</b>, min_samples <b>{grid.index[r]}</b> "
@@ -1085,8 +1250,10 @@ elif halaman.startswith("5."):
 
     stitle("Model")
     c1, c2 = st.columns(2)
-    eps = c1.slider("eps", 0.1, 1.0, 0.3, 0.05)
-    ms = c2.slider("min_samples", 3, 12, 7)
+    eps = c1.slider("Neighbor distance (eps)", 0.1, 1.0, 0.3, 0.05,
+                  help="The largest distance at which two customers still count as neighbors. Larger values merge groups and leave fewer customers unassigned.")
+    ms = c2.slider("Minimum customers per group (min_samples)", 3, 12, 7,
+                  help="How many customers must sit close together to form a group. Larger values give fewer groups and more unassigned customers.")
 
     d_db = df.copy()
     d_db["Cluster_DB"] = DBSCAN(eps=eps, min_samples=ms).fit_predict(X4)
@@ -1094,11 +1261,12 @@ elif halaman.startswith("5."):
     n_cl = d_db.loc[mask, "Cluster_DB"].nunique()
 
     a, b, c = st.columns(3)
-    kpi(a, "Clusters", n_cl, BLUE)
-    kpi(b, "Noise", f"{(~mask).sum()} · {(~mask).mean():.0%}", ORANGE)
+    kpi(a, "Clusters", n_cl, BLUE, hint="Dense groups found")
+    kpi(b, "Noise", f"{(~mask).sum()} · {(~mask).mean():.0%}", ORANGE, hint="Customers not placed in any segment")
     if n_cl >= 2 and mask.sum() > 1:
         kpi(c, "Silhouette (without noise)",
-            f"{silhouette_score(X4[mask], d_db.loc[mask, 'Cluster_DB']):.3f}", GREEN)
+            f"{silhouette_score(X4[mask], d_db.loc[mask, 'Cluster_DB']):.3f}", GREEN,
+            hint=sil_hint(silhouette_score(X4[mask], d_db.loc[mask, 'Cluster_DB'])))
     else:
         kpi(c, "Silhouette", "–", GRAY)
         st.warning("Fewer than 2 clusters. Adjust eps or min_samples.")
@@ -1109,7 +1277,8 @@ elif halaman.startswith("5."):
                        "hasil_dbscan.csv", "text/csv")
 
     if (~mask).mean() > .2:
-        takeaway("Over <b>20% noise</b>: the silhouette score may look better than it really is.")
+        takeaway("Over <b>20% of customers</b> are left unassigned. The silhouette score ignores them, "
+                 "so it may look better than the full picture.")
 
 # =============================================================================
 # 6. MODEL COMPARISON
@@ -1118,9 +1287,12 @@ else:
     header("Step 6", "Model Comparison")
 
     side_label("Parameters")
-    k = st.sidebar.slider("k (K-Means & Hierarchical)", 2, 10, 5)
-    eps = st.sidebar.slider("eps (DBSCAN)", 0.1, 1.0, 0.3, 0.05)
-    ms = st.sidebar.slider("min_samples (DBSCAN)", 3, 12, 7)
+    k = st.sidebar.slider("Segments for K-Means & Hierarchical (k)", 2, 10, 5,
+                    help="The number of groups used by both K-Means and Hierarchical.")
+    eps = st.sidebar.slider("DBSCAN neighbor distance (eps)", 0.1, 1.0, 0.3, 0.05,
+                       help="The largest distance at which two customers still count as neighbors.")
+    ms = st.sidebar.slider("DBSCAN minimum customers (min_samples)", 3, 12, 7,
+                       help="How many customers must sit close together to form a group.")
 
     d = df.copy()
     d["K-Means"] = KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X4)
@@ -1186,6 +1358,7 @@ else:
     elif noise_pct > 0:
         msg += (f" DBSCAN leaves <b>{int((~mask).sum())}</b> customers ({noise_pct:.0f}%) unassigned and its "
                 "scores exclude them, so it is not directly comparable.")
+    msg += " Winners reflect scores only; prefer the model whose segments you can explain and act on."
     takeaway(msg)
 
 # =============================================================================
