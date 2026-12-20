@@ -20,24 +20,20 @@ from sklearn.metrics import (
     calinski_harabasz_score,
 )
 
-# =============================================================================
-# PAGE CONFIG
-# =============================================================================
+# Page Config
 st.set_page_config(
     page_title="Mall Customer Segmentation",
     page_icon="📊",
     layout="wide",
 )
 
-# =============================================================================
-# ONE COLOR PALETTE FOR EVERYTHING
-# =============================================================================
+# Color Palette
 INK = "#332B2D"
 MUTED = "#766C6A"
 LINE = "#EEE5D5"
 ACCENT = "#C87596"
 
-# Pastel trio: pink, blue and green, each in light-to-dark shades so groups stay distinguishable.
+# Pastel color (pink, blue, green)
 PINK = "#E7A9BE"
 ROSE = "#D98FA9"
 PINK_L = "#F5CBD9"
@@ -51,7 +47,7 @@ GREEN = "#B6D5B5"
 GREEN_L = "#D3E8D2"
 GREEN_D = "#8CBF8E"
 GREEN_DD = "#6E9A78"
-GRAY = "#9CA3AF"  # neutral gray: noise points and neutral lines, apart from the pastel cluster hues
+GRAY = "#9CA3AF"  
 
 CLUSTER_PALETTE = [ROSE, BLUE, GREEN, BLUE_D, PINK_L, GREEN_D, PINK_DD, BLUE_L, GREEN_L]
 DENDRO_PALETTE = [BLUE_D, PINK_D, GREEN_D, BLUE_DD, ROSE, GREEN_DD, BLUE, PINK, "#9BC7A0", "#9DC0E6"]
@@ -59,15 +55,11 @@ DENDRO_PALETTE = [BLUE_D, PINK_D, GREEN_D, BLUE_DD, ROSE, GREEN_DD, BLUE, PINK, 
 FITUR = ["Age", "Income", "Spending"]
 C_FITUR = {"Age": PINK, "Income": BLUE, "Spending": GREEN}
 GENDER_PALETTE = {"Female": PINK, "Male": BLUE}
-# One pastel per feature scenario; S4 is a deeper rose so all four lines stay apart.
 SCENARIO_PALETTE = {"S1": PINK, "S2": BLUE, "S3": GREEN, "S4": PINK_DD}
 SC_NAMES = {"S1": "S1 · Basic", "S2": "S2 · Basic + Gender", "S3": "S3 · Customer Profile", "S4": "S4 · Income + Spending"}
-# Model colors: blue, pink and green (DBSCAN is also hatched).
 MODEL_PALETTE = {"K-Means": "#9BBFE3", "Hierarchical": "#EDB3C7", "DBSCAN": "#A5CBA4"}
 
-# =============================================================================
-# PLOT STYLE
-# =============================================================================
+# Plot Style
 sns.set_theme(
     style="whitegrid",
     rc={
@@ -97,9 +89,7 @@ plt.rcParams.update(
     }
 )
 
-# =============================================================================
-# WEBSITE STYLE
-# =============================================================================
+# Website Style
 st.markdown(
     """
 <style>
@@ -467,9 +457,7 @@ html, body, .stApp, [class*="css"] {
 )
 
 
-# =============================================================================
-# UI HELPERS
-# =============================================================================
+# UI Helpers
 def title_case(text):
     """Apply readable Title Case while preserving common technical names."""
     value = str(text).title()
@@ -613,9 +601,7 @@ def show_fixed(fig):
     plt.close(fig)
 
 
-# =============================================================================
-# PERSONA
-# =============================================================================
+# Persona
 PERSONA = {
     ("High", "High"): ("VIP Shopper", "Income is high and spending is high. Premium rewards and early access can keep them engaged.",
                      ""),
@@ -638,7 +624,7 @@ PERSONA = {
 }
 
 
-# One fixed color per persona, so the same persona looks the same on every page and model.
+# Persona Color
 PERSONA_COLOR = {
     "VIP Shopper": ROSE, "Careful Saver": BLUE, "Enthusiastic Shopper": "#F2BED0",
     "Frugal Shopper": "#6F9ACB", "Everyday Shopper": GREEN, "Affluent Moderate": BLUE_L,
@@ -653,7 +639,7 @@ def mix(c1, c2, t):
     return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b))
 
 
-# Heatmap palettes built from the same pastel family as every other chart.
+# Heatmap palettes
 CORR_CMAP = LinearSegmentedColormap.from_list("rose_mono", ["#FFFFFF", PINK, mix(ROSE, INK, .38)])
 SEQ_CMAP = LinearSegmentedColormap.from_list("pastel_seq", ["#FFFFFF", mix(BLUE, INK, .06)])
 
@@ -702,9 +688,7 @@ def label(cid, info):
     return f"C{cid} {info[cid]['name']}" if cid != -1 else "Noise"
 
 
-# =============================================================================
-# DATA
-# =============================================================================
+# Data
 @st.cache_data
 def load_data(file):
     df = pd.read_csv(file)
@@ -767,9 +751,7 @@ def metrik(X, lab):
                 CH=calinski_harabasz_score(X, lab))
 
 
-# =============================================================================
-# CHART HELPERS
-# =============================================================================
+# Chart Helpers
 def draw_scatter(ax, df, col, info, centroid=False, legend=True):
     for cid in sorted(df[col].unique()):
         sub = df[df[col] == cid]
@@ -928,7 +910,7 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False, 
     valid = [i for i in ids if i != -1]
     total = len(df)
 
-    # ---- Map + composition ----
+    # Map + Composition
     stitle("Segments")
     c1, c2 = st.columns([3, 2], gap="large")
     with c1:
@@ -954,7 +936,7 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False, 
     if after_segments is not None:
         after_segments(info, total)
 
-    # ---- Key insights ----
+    # Key Insights
     if valid and not compact:
         big = max(valid, key=lambda i: info[i]["n"])
         top = max(valid, key=lambda i: info[i]["sp"])
@@ -996,7 +978,7 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False, 
             unsafe_allow_html=True,
         )
 
-    # ---- Persona roster ----
+    # Persona Roster
     stitle("Customer personas")
     def stat(name, text):
         return f'<div class="st1"><span>{name}</span><b>{text}</b></div>'
@@ -1036,7 +1018,7 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False, 
     if not valid or compact:
         return info
 
-    # ---- Profile comparison ----
+    # Profile Comparison
     stitle("Profile comparison")
     fig, axes = plt.subplots(1, 3, figsize=(9.5, 2.2 + .16 * len(valid)))
     for ax, f, t in zip(axes, FITUR, ["Average age", "Average income (k$)", "Average spending"]):
@@ -1049,7 +1031,7 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False, 
     plt.tight_layout()
     show(fig)
 
-    # ---- Gender + age ----
+    # Gender + Age
     g1, g2 = st.columns(2)
     with g1:
         share = (df[df[col].isin(valid)].groupby(col)["Gender"]
@@ -1131,9 +1113,7 @@ GLOSSARY = """
 """
 
 
-# =============================================================================
-# SIDEBAR + DATA
-# =============================================================================
+# Sidebar + Data
 st.sidebar.markdown(
     '<div class="brand"><div class="logo">📊</div>'
     '<div><div class="sb">Customer analytics</div>'
@@ -1176,9 +1156,7 @@ halaman = st.sidebar.radio(
     label_visibility="collapsed",
 )
 
-# =============================================================================
-# 0. OVERVIEW
-# =============================================================================
+# 0. Overview
 if halaman == "Overview":
     header("Overview", "Overview")
 
@@ -1205,9 +1183,7 @@ if halaman == "Overview":
     metric_row(m_ov)
     cluster_report(d_ov, "Cluster", centroid=True, compact=True)
 
-# =============================================================================
 # 1. EDA
-# =============================================================================
 elif halaman.startswith("1."):
     header("Step 1", "Data & EDA")
 
@@ -1336,9 +1312,7 @@ elif halaman.startswith("1."):
     takeaway(f"Income–Spending correlation is only <b>{r_is:.2f}</b>, yet the points form clear groups. "
              "A good fit for clustering.")
 
-# =============================================================================
-# 2. FEATURE ENGINEERING
-# =============================================================================
+# 2. Feature Engineering
 elif halaman.startswith("2."):
     header("Step 2", "Feature Engineering")
 
@@ -1393,9 +1367,7 @@ elif halaman.startswith("2."):
     plt.tight_layout()
     show(fig)
 
-# =============================================================================
-# 3. K-MEANS
-# =============================================================================
+# 3. K-Means
 elif halaman.startswith("3."):
     header("Step 3", "K-Means")
 
@@ -1470,9 +1442,7 @@ elif halaman.startswith("3."):
     st.download_button("Download results (CSV)", d_km.to_csv(index=False).encode("utf-8"),
                        "kmeans_results.csv", "text/csv")
 
-# =============================================================================
-# 4. HIERARCHICAL
-# =============================================================================
+# 4. Hierarchical
 elif halaman.startswith("4."):
     header("Step 4", "Hierarchical")
 
@@ -1500,9 +1470,7 @@ elif halaman.startswith("4."):
     st.download_button("Download results (CSV)", d_hc.to_csv(index=False).encode("utf-8"),
                        "hierarchical_results.csv", "text/csv")
 
-# =============================================================================
 # 5. DBSCAN
-# =============================================================================
 elif halaman.startswith("5."):
     header("Step 5", "DBSCAN")
 
@@ -1570,9 +1538,7 @@ elif halaman.startswith("5."):
         takeaway("Over <b>20% of customers</b> are left unassigned. The silhouette score ignores them, "
                  "so it may look better than the full picture.")
 
-# =============================================================================
-# 6. MODEL COMPARISON
-# =============================================================================
+# 6. Model Comparison
 else:
     header("Step 6", "Model Comparison")
 
@@ -1663,9 +1629,7 @@ else:
     stitle("Recommendation")
     takeaway(msg)
 
-# =============================================================================
-# FOOTER
-# =============================================================================
+# Footer
 side_label("Help")
 with st.sidebar.expander("Glossary"):
     st.markdown(GLOSSARY)
