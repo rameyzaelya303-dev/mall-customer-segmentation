@@ -37,7 +37,7 @@ MUTED = "#766C6A"
 LINE = "#EEE5D5"
 ACCENT = "#C87596"
 
-# Pastel blue and pink only, each in light-to-dark shades so groups stay distinguishable.
+# Pastel trio: pink, blue and green, each in light-to-dark shades so groups stay distinguishable.
 PINK = "#E7A9BE"
 ROSE = "#D98FA9"
 PINK_L = "#F5CBD9"
@@ -47,19 +47,23 @@ BLUE = "#AFCBE8"
 BLUE_L = "#C4DAF0"
 BLUE_D = "#7FA8D1"
 BLUE_DD = "#5F8BB8"
-GRAY = "#7D8CA8"  # slate blue, used only for noise points and neutral lines
+GREEN = "#B6D5B5"
+GREEN_L = "#D3E8D2"
+GREEN_D = "#8CBF8E"
+GREEN_DD = "#6E9A78"
+GRAY = GREEN_DD  # noise points and neutral lines use a deep sage instead of a dull gray
 
-CLUSTER_PALETTE = [ROSE, BLUE, PINK_L, BLUE_D, PINK_DD, BLUE_L, PINK, BLUE_DD, PINK_D]
-DENDRO_PALETTE = [BLUE_D, PINK_D, BLUE_DD, ROSE, BLUE, PINK, "#4F7FB0", PINK_DD, "#9DC0E6", "#F0B8CB"]
+CLUSTER_PALETTE = [ROSE, BLUE, GREEN, BLUE_D, PINK_L, GREEN_D, PINK_DD, BLUE_L, GREEN_L]
+DENDRO_PALETTE = [BLUE_D, PINK_D, GREEN_D, BLUE_DD, ROSE, GREEN_DD, BLUE, PINK, "#9BC7A0", "#9DC0E6"]
 
 FITUR = ["Age", "Income", "Spending"]
-C_FITUR = {"Age": PINK, "Income": BLUE, "Spending": ROSE}
+C_FITUR = {"Age": PINK, "Income": BLUE, "Spending": GREEN}
 GENDER_PALETTE = {"Female": PINK, "Male": BLUE}
-# Feature scenarios: two pinks and two blues, light and deep, so lines stay apart.
-SCENARIO_PALETTE = {"S1": PINK, "S2": BLUE, "S3": PINK_DD, "S4": BLUE_DD}
+# One pastel per feature scenario; S4 is a deeper rose so all four lines stay apart.
+SCENARIO_PALETTE = {"S1": PINK, "S2": BLUE, "S3": GREEN, "S4": PINK_DD}
 SC_NAMES = {"S1": "S1 · Basic", "S2": "S2 · Basic + Gender", "S3": "S3 · Customer Profile", "S4": "S4 · Income + Spending"}
-# Model colors: blue, pink and deep rose (DBSCAN is also hatched).
-MODEL_PALETTE = {"K-Means": "#9BBFE3", "Hierarchical": "#EDB3C7", "DBSCAN": PINK_D}
+# Model colors: blue, pink and green (DBSCAN is also hatched).
+MODEL_PALETTE = {"K-Means": "#9BBFE3", "Hierarchical": "#EDB3C7", "DBSCAN": "#A5CBA4"}
 
 # =============================================================================
 # PLOT STYLE
@@ -269,6 +273,16 @@ html, body, .stApp, [class*="css"] {
 .kf .w { margin-top: 2px; font-size: .9rem; font-weight: 600; color: #51464A; }
 .kf .d { font-size: .82rem; color: #766C6A; margin-top: 2px; line-height: 1.45; }
 @media (max-width: 800px) { .kf-wrap { grid-template-columns: 1fr; } }
+
+/* Key takeaways: circular icon badge, same look as the metric cards */
+.kf-tk { max-width: none; gap: 24px 56px; }
+.kf-tk .ic {
+    background: color-mix(in srgb, var(--c) 70%, white);
+    border: 1.5px solid color-mix(in srgb, var(--c) 82%, #332B2D);
+}
+.kf-tk .ic svg { stroke: #332B2D; }
+.kf-tk .n { font-size: 1.05rem; }
+.kf-tk .w { font-size: .92rem; }
 
 /* Overview findings: left accent border, no fill */
 .fd-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 40px; margin: 6px 0 6px; }
@@ -573,8 +587,8 @@ PERSONA = {
 # One fixed color per persona, so the same persona looks the same on every page and model.
 PERSONA_COLOR = {
     "VIP Shopper": ROSE, "Careful Saver": BLUE, "Enthusiastic Shopper": "#F2BED0",
-    "Frugal Shopper": "#6F9ACB", "Everyday Shopper": PINK_DD, "Affluent Moderate": BLUE_L,
-    "Trendy Spender": PINK_L, "Selective Buyer": "#4F7FB0", "Budget Regular": "#9C4F72",
+    "Frugal Shopper": "#6F9ACB", "Everyday Shopper": GREEN, "Affluent Moderate": BLUE_L,
+    "Trendy Spender": GREEN_D, "Selective Buyer": PINK_DD, "Budget Regular": "#4F7FB0",
 }
 
 
@@ -744,7 +758,7 @@ def metric_row(m):
     a, b, c = st.columns(3)
     kpi(a, "Silhouette · higher is better", f"{m['Silhouette']:.3f}", BLUE, hint=sil_hint(m["Silhouette"]))
     kpi(b, "Davies-Bouldin · lower is better", f"{m['DBI']:.3f}", PINK, hint=dbi_hint(m["DBI"]))
-    kpi(c, "Calinski-Harabasz · higher is better", f"{m['CH']:.0f}", BLUE_D,
+    kpi(c, "Calinski-Harabasz · higher is better", f"{m['CH']:.0f}", GREEN,
         hint="Useful for comparing settings, not on its own")
 
 
@@ -783,58 +797,71 @@ def map_summary(info, total):
     st.markdown('<div class="mapsum">' + "".join(rows) + '</div>', unsafe_allow_html=True)
 
 
-def eda_findings(df):
-    """Short EDA findings for the overview, written in plain words and computed from the data."""
-    nw = lambda t: f'<b style="white-space:nowrap">{t}</b>'
+TK_ICONS = {
+    "bars": '<path d="M5 20v-8M12 20V5M19 20v-11"/>',
+    "alert": '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.4"/>',
+    "scatter": '<path d="M4 4v16h16"/><circle cx="9" cy="14" r="1.5"/><circle cx="14" cy="10" r="1.5"/>'
+               '<circle cx="18" cy="15" r="1.5"/>',
+    "group": '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/>'
+             '<path d="M16 5.3a3 3 0 0 1 0 5.4M18 14c2 .7 3 2.4 3 5"/>',
+    "calendar": '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    "pie": '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12h8.5"/>',
+}
+
+
+def eda_takeaways(df, m_ov, k):
+    """Short key takeaways for the overview: a title, a one-line answer and the key metric, all computed from the data."""
     corr = df[FITUR].corr()
-    r_is, r_as = corr.loc["Income", "Spending"], corr.loc["Age", "Spending"]
+    r_is, r_as, r_ai = corr.loc["Income", "Spending"], corr.loc["Age", "Spending"], corr.loc["Age", "Income"]
 
-    skew_w = {k: ("balanced" if abs(df[k].skew()) < .5 else ("stretched to the high side" if df[k].skew() > 0
-                                                              else "stretched to the low side")) for k in FITUR}
-    if len(set(skew_w.values())) == 1:
-        dist = f"Age, income and spending are all {skew_w['Age']}. "
-    else:
-        dist = f"Age is {skew_w['Age']}, income {skew_w['Income']}, spending {skew_w['Spending']}. "
-    out_notes = []
-    for k in FITUR:
-        q1, q3 = df[k].quantile([.25, .75])
+    skew = {f: df[f].skew() for f in FITUR}
+    lop = [f.lower() for f in FITUR if abs(skew[f]) >= .5]
+    dist_h = "Variables look balanced" if not lop else f"Lopsided: {', '.join(lop)}"
+    dist_d = "Skew: " + ", ".join(f"{f.lower()} {skew[f]:.2f}" for f in FITUR) + " (balanced is -0.5 to 0.5)"
+
+    out = {}
+    for f in FITUR:
+        q1, q3 = df[f].quantile([.25, .75])
         iqr = q3 - q1
-        n_out = int(((df[k] < q1 - 1.5 * iqr) | (df[k] > q3 + 1.5 * iqr)).sum())
-        if n_out:
-            out_notes.append(f"{k.lower()} ({n_out})")
-    dist += (f"Unusual values in {', '.join(out_notes)} are kept as real customers." if out_notes
-             else "No unusual values.")
+        n = int(((df[f] < q1 - 1.5 * iqr) | (df[f] > q3 + 1.5 * iqr)).sum())
+        if n:
+            out[f.lower()] = n
+    out_h = "No unusual values" if not out else "Few unusual values, kept"
+    out_d = "Checked with the 1.5× IQR rule" if not out else ", ".join(f"{f} ({n})" for f, n in out.items()) + " · look like real customers"
 
-    def link(r):
-        a = abs(r)
-        return "barely related" if a < .2 else ("weakly related" if a < .4 else ("moderately related" if a < .7 else "strongly related"))
-
-    rel = (f"Income and spending are {link(r_is)} ({nw(f'r = {r_is:.2f}')}; r runs from −1 to 1, 0 means no link), "
-           "yet clear groups appear on the map. ")
-    if abs(r_as) >= .2:
-        rel += f"Older customers tend to spend {'less' if r_as < 0 else 'more'} ({nw(f'r = {r_as:.2f}')})."
-    else:
-        rel += f"Age is barely related to spending ({nw(f'r = {r_as:.2f}')})."
+    top_r = max([("Income", "Spending", r_is), ("Age", "Spending", r_as), ("Age", "Income", r_ai)], key=lambda t: abs(t[2]))
+    rel_h = ("No strong correlation between variables" if abs(top_r[2]) < .7
+             else f"{top_r[0]} and {top_r[1].lower()} are strongly related")
+    rel_d = f"Income-Spending r = {r_is:.2f}, Age-Spending r = {r_as:.2f}, yet clear groups still form"
 
     male, female = df[df["Gender"] == "Male"], df[df["Gender"] == "Female"]
-    sig = [k for k in FITUR if mannwhitneyu(male[k], female[k], alternative="two-sided").pvalue < .05]
-    gen = ("Female and male customers do not differ meaningfully in age, income or spending." if not sig
-           else f"Female and male customers differ in {', '.join(k.lower() for k in sig)}.")
+    sig = [f.lower() for f in FITUR if mannwhitneyu(male[f], female[f], alternative="two-sided").pvalue < .05]
+    gen_h = "No meaningful gender gap" if not sig else f"Gender differs in {', '.join(sig)}"
+    gen_d = f"{(df['Gender'] == 'Female').mean():.0%} female · Mann-Whitney test, 5% level"
 
     ag = df.groupby("Age_group", observed=True)["Spending"].mean()
     esc = lambda v: str(v).replace(">", "&gt;")
-    age = (f"Highest spending: ages {esc(ag.idxmax())} ({ag.max():.0f}/100). "
-           f"Lowest: ages {esc(ag.idxmin())} ({ag.min():.0f}/100).")
+    age_h = f"Ages {esc(ag.idxmax())} spend the most"
+    age_d = f"{ag.max():.0f}/100 vs {ag.min():.0f}/100 for ages {esc(ag.idxmin())}"
 
-    return [("Distribution", dist, BLUE), ("Relationships", rel, PINK),
-            ("Gender", gen, BLUE_D), ("Age groups", age, ROSE)]
+    s = m_ov["Silhouette"]
+    seg_h = f"{k} segments from income and spending"
+    seg_d = f"K-Means silhouette {s:.2f} · {sil_hint(s)}. Step 3 tests other k."
+
+    return [("bars", "Distribution", dist_h, dist_d, BLUE),
+            ("alert", "Outliers", out_h, out_d, PINK),
+            ("scatter", "Relationships", rel_h, rel_d, GREEN),
+            ("group", "Gender", gen_h, gen_d, BLUE_D),
+            ("calendar", "Age groups", age_h, age_d, ROSE),
+            ("pie", "Segmentation", seg_h, seg_d, GREEN_D)]
 
 
-def findings_block(items):
+def takeaways_block(items):
     st.markdown(
-        '<div class="fd-wrap">' + "".join(
-            f'<div class="fd" style="--c:{c}"><div class="k">{k}</div><div class="t">{t}</div></div>'
-            for k, t, c in items
+        '<div class="kf-wrap kf-tk">' + "".join(
+            f'<div class="kf" style="--c:{c}"><div class="ic"><svg viewBox="0 0 24 24">{TK_ICONS[ic]}</svg></div>'
+            f'<div><div class="n">{t}</div><div class="w">{h}</div><div class="d">{d}</div></div></div>'
+            for ic, t, h, d, c in items
         ) + '</div>',
         unsafe_allow_html=True,
     )
@@ -1007,33 +1034,7 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False, 
 
 
 GLOSSARY = """
-**Segment (cluster)**: a group of customers with similar income, spending and sometimes age.
-
-**Persona**: a plain name for a segment, based on its average income and spending score.
-
 **Spending score**: a 1 to 100 score in the dataset. Higher means the customer spends more at the mall.
-
-**Feature / dimension**: a piece of customer information the model uses. Dimensions are the number of columns it sees.
-
-**Standardized**: values rescaled to a comparable range so no feature dominates.
-
-**One-hot encoded**: each category turned into its own 0/1 column.
-
-**K-Means (k)**: splits customers into k groups around center points. You choose k.
-
-**Hierarchical**: merges the most similar customers step by step into a tree (dendrogram). Cutting the tree gives the groups.
-
-**DBSCAN**: finds crowded areas. eps is how close two customers must be to count as neighbors. min_samples is how many customers make a crowd.
-
-**Noise**: customers DBSCAN leaves outside every segment, also called outliers.
-
-**Inertia and elbow**: inertia shows how tightly customers sit around their segment center (lower is tighter). The elbow is where adding segments stops helping much.
-
-**Silhouette**: how clearly segments are separated, from -1 to 1. Roughly, above 0.5 is reasonably distinct and below 0.25 is weak.
-
-**Davies-Bouldin**: lower is better. Below about 1 usually means compact, well-separated segments.
-
-**Calinski-Harabasz**: higher is better. It has no fixed scale, so use it to compare options.
 
 **Skew**: how lopsided a distribution is. Between -0.5 and 0.5 is roughly balanced.
 
@@ -1043,9 +1044,35 @@ GLOSSARY = """
 
 **p-value / Mann-Whitney**: a test of whether two groups differ. A p-value below 0.05 suggests a real difference, not chance.
 
+**Feature / dimension**: a piece of customer information the model uses. Dimensions are the number of columns it sees.
+
+**Standardized**: values rescaled to a comparable range so no feature dominates.
+
+**One-hot encoded**: each category turned into its own 0/1 column.
+
+**K-Means (k)**: splits customers into k groups around center points. You choose k.
+
+**Segment (cluster)**: a group of customers with similar income, spending and sometimes age.
+
+**Persona**: a plain name for a segment, based on its average income and spending score.
+
 **Segment center**: the average position of a segment, shown as a black X on the map.
 
+**Inertia and elbow**: inertia shows how tightly customers sit around their segment center (lower is tighter). The elbow is where adding segments stops helping much.
+
+**Silhouette**: how clearly segments are separated, from -1 to 1. Roughly, above 0.5 is reasonably distinct and below 0.25 is weak.
+
+**Davies-Bouldin**: lower is better. Below about 1 usually means compact, well-separated segments.
+
+**Calinski-Harabasz**: higher is better. It has no fixed scale, so use it to compare options.
+
+**Hierarchical**: merges the most similar customers step by step into a tree (dendrogram). Cutting the tree gives the groups.
+
 **Dendrogram / Ward**: the tree of merges used by Hierarchical clustering. Ward merges the groups that increase spread the least.
+
+**DBSCAN**: finds crowded areas. eps is how close two customers must be to count as neighbors. min_samples is how many customers make a crowd.
+
+**Noise**: customers DBSCAN leaves outside every segment, also called outliers.
 """
 
 
@@ -1117,11 +1144,8 @@ if halaman == "Overview":
     d_ov["Cluster"] = KMeans(n_clusters=5, n_init=10, random_state=42).fit_predict(X4)
     m_ov = metrik(X4, d_ov["Cluster"])
 
-    stitle("Summary")
-    takeaway(f"K-Means groups customers by <b>income and spending</b> into <b>5 segments</b> "
-             f"(silhouette <b>{m_ov['Silhouette']:.2f}</b>: how clearly segments separate, higher is better). "
-             "Five is a starting point; Step 3 tests other numbers.")
-    findings_block(eda_findings(df))
+    stitle("Key takeaways")
+    takeaways_block(eda_takeaways(df, m_ov, 5))
 
     metric_row(m_ov)
     cluster_report(d_ov, "Cluster", centroid=True, compact=True)
@@ -1134,10 +1158,10 @@ elif halaman.startswith("1."):
 
     c = st.columns(5)
     kpi(c[0], "Customers", len(df), BLUE, "users")
-    kpi(c[1], "Avg age", f"{df['Age'].mean():.0f}", BLUE_D, "calendar")
-    kpi(c[2], "Avg income", f"${df['Income'].mean():.0f}k", ROSE, "cash")
-    kpi(c[3], "Avg spending score", f"{df['Spending'].mean():.0f}/100", PINK_D, "bag")
-    kpi(c[4], "Female", f"{(df['Gender'] == 'Female').mean():.0%}", PINK, "female")
+    kpi(c[1], "Avg age", f"{df['Age'].mean():.0f}", PINK, "calendar")
+    kpi(c[2], "Avg income", f"${df['Income'].mean():.0f}k", GREEN, "cash")
+    kpi(c[3], "Avg spending score", f"{df['Spending'].mean():.0f}/100", BLUE_D, "bag")
+    kpi(c[4], "Female", f"{(df['Gender'] == 'Female').mean():.0%}", ROSE, "female")
 
     miss, dup = int(df.isna().sum().sum()), int(df.duplicated().sum())
     takeaway("Data is <b>clean</b>: no missing values or duplicates." if miss == 0 and dup == 0
@@ -1478,7 +1502,7 @@ elif halaman.startswith("5."):
     kpi(b, "Noise", f"{(~mask).sum()} · {(~mask).mean():.0%}", PINK, hint="Customers not placed in any segment")
     if n_cl >= 2 and mask.sum() > 1:
         sil_db = silhouette_score(X4[mask], d_db.loc[mask, "Cluster_DB"])
-        kpi(c, "Silhouette (without noise)", f"{sil_db:.3f}", BLUE_D, hint=sil_hint(sil_db))
+        kpi(c, "Silhouette (without noise)", f"{sil_db:.3f}", GREEN, hint=sil_hint(sil_db))
     else:
         kpi(c, "Silhouette", "–", GRAY)
         st.warning("Fewer than 2 clusters. Adjust eps or min_samples.")
