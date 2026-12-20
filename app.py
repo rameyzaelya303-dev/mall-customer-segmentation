@@ -204,10 +204,6 @@ html, body, .stApp, [class*="css"] {
     font-size: 1.1rem; font-weight: 680; letter-spacing: -.02em;
     margin: 2.2rem 0 1rem 0; color: #40363A;
 }
-.stitle::before {
-    content: ""; width: 4px; height: 18px; border-radius: 4px;
-    background: linear-gradient(180deg, #E7A9BE, #AFCBE8);
-}
 .stitle::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
 .stitle { min-height: 30px; line-height: 1.2; }
 .stitle > span:not(.sb) { min-width: 0; }
