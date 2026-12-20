@@ -1,3 +1,4 @@
+import base64
 import io
 import re
 
@@ -9,7 +10,7 @@ import streamlit as st
 
 from matplotlib.colors import LinearSegmentedColormap
 from scipy.stats import mannwhitneyu
-from scipy.cluster.hierarchy import dendrogram, linkage, fcluster
+from scipy.cluster.hierarchy import dendrogram, linkage, fcluster, set_link_color_palette
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans, AgglomerativeClustering, DBSCAN
 from sklearn.neighbors import NearestNeighbors
@@ -36,32 +37,29 @@ MUTED = "#766C6A"
 LINE = "#EEE5D5"
 ACCENT = "#C87596"
 
-# Pastel palette inspired by the requested pink / blue / yellow / green mix.
+# Pastel blue and pink only, each in light-to-dark shades so groups stay distinguishable.
 PINK = "#E7A9BE"
-BLUE = "#AFCBE8"
-YELLOW = "#F0D58A"
-GREEN = "#B6D5B5"
-PURPLE = "#C8B8DF"
-PEACH = "#F1C1A8"
-TEAL = "#A9D5D0"
 ROSE = "#D98FA9"
-LILAC = "#B9B5DE"
-ORANGE = PEACH
-RED = PINK
-AMBER = YELLOW
-INDIGO = LILAC
-GRAY = "#B8B5B0"
+PINK_L = "#F5CBD9"
+PINK_D = "#C87596"
+PINK_DD = "#B65F84"
+BLUE = "#AFCBE8"
+BLUE_L = "#C4DAF0"
+BLUE_D = "#7FA8D1"
+BLUE_DD = "#5F8BB8"
+GRAY = "#7D8CA8"  # slate blue, used only for noise points and neutral lines
 
-CLUSTER_PALETTE = [PINK, BLUE, YELLOW, GREEN, PURPLE, PEACH, TEAL, ROSE, LILAC]
+CLUSTER_PALETTE = [ROSE, BLUE, PINK_L, BLUE_D, PINK_DD, BLUE_L, PINK, BLUE_DD, PINK_D]
+DENDRO_PALETTE = [BLUE_D, PINK_D, BLUE_DD, ROSE, BLUE, PINK, "#4F7FB0", PINK_DD, "#9DC0E6", "#F0B8CB"]
 
 FITUR = ["Age", "Income", "Spending"]
-C_FITUR = {"Age": PINK, "Income": BLUE, "Spending": GREEN}
-GENDER_PALETTE = {"Female": LILAC, "Male": TEAL}
-# Related but distinguishable colors across feature scenarios and algorithms.
-SCENARIO_PALETTE = {"S1": PINK, "S2": BLUE, "S3": YELLOW, "S4": GREEN}
+C_FITUR = {"Age": PINK, "Income": BLUE, "Spending": ROSE}
+GENDER_PALETTE = {"Female": PINK, "Male": BLUE}
+# Feature scenarios: two pinks and two blues, light and deep, so lines stay apart.
+SCENARIO_PALETTE = {"S1": PINK, "S2": BLUE, "S3": PINK_DD, "S4": BLUE_DD}
 SC_NAMES = {"S1": "S1 · Basic", "S2": "S2 · Basic + Gender", "S3": "S3 · Customer Profile", "S4": "S4 · Income + Spending"}
-# Muted tones so model colors never collide with feature or persona colors.
-MODEL_PALETTE = {"K-Means": "#9AA5B8", "Hierarchical": "#A9B6A4", "DBSCAN": "#B9A5B0"}
+# Model colors: blue, pink and deep rose (DBSCAN is also hatched).
+MODEL_PALETTE = {"K-Means": "#9BBFE3", "Hierarchical": "#EDB3C7", "DBSCAN": PINK_D}
 
 # =============================================================================
 # PLOT STYLE
@@ -387,6 +385,22 @@ html, body, .stApp, [class*="css"] {
 }
 .take b { font-weight: 680; color: #493944; }
 
+/* Gender row: three cards that always share one height */
+.gr {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1.6fr);
+    gap: 20px; align-items: stretch; margin: 4px 0 8px;
+}
+.gc {
+    display: flex; align-items: center; justify-content: center; min-width: 0; box-sizing: border-box;
+    padding: 10px 12px; background: var(--surface); border: 1px solid var(--hairline);
+    border-radius: 14px; box-shadow: var(--shadow);
+}
+.gc img { display: block; max-width: 100%; height: auto; }
+.gc.gt { padding: 12px 18px; align-items: stretch; justify-content: stretch; }
+.gc.gt .fe { display: flex; flex-direction: column; width: 100%; margin: 0; }
+.gc.gt .fe-r { flex: 1; }
+@media (max-width: 800px) { .gr { grid-template-columns: 1fr; } }
+
 /* ---------- Charts as cards ---------- */
 [data-testid="stPlotlyChart"], [data-testid="stPyplot"] { border-radius: 12px; }
 [data-testid="stImage"] img {
@@ -394,7 +408,7 @@ html, body, .stApp, [class*="css"] {
     box-shadow: var(--shadow); padding: 10px 12px; box-sizing: border-box; max-width: 100%;
 }
 .comp-legend {
-    font-size: .74rem; line-height: 1.5; color: #555D66; min-height: 96px;
+    font-size: .74rem; line-height: 1.5; color: #766C6A; min-height: 96px;
     padding: 9px 10px; border-top: 1px solid #EEE7EA;
 }
 .comp-legend span { display: inline-block; margin: 1px 8px 2px 0; white-space: nowrap; }
@@ -514,6 +528,15 @@ def show(fig):
     plt.close(fig)
 
 
+def fig_img(fig):
+    """Figure as an <img> tag at its authored size, for cards laid out in an HTML grid."""
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=200, bbox_inches=None)
+    width = int(fig.get_figwidth() * 100)
+    plt.close(fig)
+    return f'<img src="data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}" style="width:{width}px">'
+
+
 def show_fixed(fig):
     """Render at the exact authored size (no tight crop) so side-by-side cards share one height."""
     buf = io.BytesIO()
@@ -549,9 +572,9 @@ PERSONA = {
 
 # One fixed color per persona, so the same persona looks the same on every page and model.
 PERSONA_COLOR = {
-    "VIP Shopper": PINK, "Careful Saver": BLUE, "Enthusiastic Shopper": YELLOW,
-    "Frugal Shopper": PURPLE, "Everyday Shopper": GREEN, "Affluent Moderate": TEAL,
-    "Trendy Spender": PEACH, "Selective Buyer": LILAC, "Budget Regular": ROSE,
+    "VIP Shopper": ROSE, "Careful Saver": BLUE, "Enthusiastic Shopper": "#F2BED0",
+    "Frugal Shopper": "#6F9ACB", "Everyday Shopper": PINK_DD, "Affluent Moderate": BLUE_L,
+    "Trendy Spender": PINK_L, "Selective Buyer": "#4F7FB0", "Budget Regular": "#9C4F72",
 }
 
 
@@ -720,8 +743,8 @@ def dbi_hint(v):
 def metric_row(m):
     a, b, c = st.columns(3)
     kpi(a, "Silhouette · higher is better", f"{m['Silhouette']:.3f}", BLUE, hint=sil_hint(m["Silhouette"]))
-    kpi(b, "Davies-Bouldin · lower is better", f"{m['DBI']:.3f}", ORANGE, hint=dbi_hint(m["DBI"]))
-    kpi(c, "Calinski-Harabasz · higher is better", f"{m['CH']:.0f}", GREEN,
+    kpi(b, "Davies-Bouldin · lower is better", f"{m['DBI']:.3f}", PINK, hint=dbi_hint(m["DBI"]))
+    kpi(c, "Calinski-Harabasz · higher is better", f"{m['CH']:.0f}", BLUE_D,
         hint="Useful for comparing settings, not on its own")
 
 
@@ -804,7 +827,7 @@ def eda_findings(df):
            f"Lowest: ages {esc(ag.idxmin())} ({ag.min():.0f}/100).")
 
     return [("Distribution", dist, BLUE), ("Relationships", rel, PINK),
-            ("Gender", gen, GREEN), ("Age groups", age, YELLOW)]
+            ("Gender", gen, BLUE_D), ("Age groups", age, ROSE)]
 
 
 def findings_block(items):
@@ -845,7 +868,7 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False, 
         show_fixed(fig)
 
     if -1 in ids:
-        takeaway("Gray × marks are customers outside any segment.")
+        takeaway("× marks are customers outside any segment.")
     if after_segments is not None:
         after_segments(info, total)
 
@@ -1111,10 +1134,10 @@ elif halaman.startswith("1."):
 
     c = st.columns(5)
     kpi(c[0], "Customers", len(df), BLUE, "users")
-    kpi(c[1], "Avg age", f"{df['Age'].mean():.0f}", PURPLE, "calendar")
-    kpi(c[2], "Avg income", f"${df['Income'].mean():.0f}k", ORANGE, "cash")
-    kpi(c[3], "Avg spending score", f"{df['Spending'].mean():.0f}/100", TEAL, "bag")
-    kpi(c[4], "Female", f"{(df['Gender'] == 'Female').mean():.0%}", RED, "female")
+    kpi(c[1], "Avg age", f"{df['Age'].mean():.0f}", BLUE_D, "calendar")
+    kpi(c[2], "Avg income", f"${df['Income'].mean():.0f}k", ROSE, "cash")
+    kpi(c[3], "Avg spending score", f"{df['Spending'].mean():.0f}/100", PINK_D, "bag")
+    kpi(c[4], "Female", f"{(df['Gender'] == 'Female').mean():.0%}", PINK, "female")
 
     miss, dup = int(df.isna().sum().sum()), int(df.duplicated().sum())
     takeaway("Data is <b>clean</b>: no missing values or duplicates." if miss == 0 and dup == 0
@@ -1156,37 +1179,39 @@ elif halaman.startswith("1."):
 
     # Gender
     stitle("Gender")
-    g1, g2, g3 = st.columns([1, 2, 2], gap="large")
-    with g1:
-        fig, ax = plt.subplots(figsize=(2.4, 2.6))
-        fig.subplots_adjust(left=.05, right=.95, top=.95, bottom=.14)
-        cnt = df["Gender"].value_counts()
-        ax.pie(cnt, colors=[GENDER_PALETTE.get(g, GRAY) for g in cnt.index],
-               autopct="%1.0f%%", wedgeprops=dict(width=.42, edgecolor="white", linewidth=2),
-               textprops=dict(weight="bold"), pctdistance=.78)
-        ax.legend(cnt.index, loc="lower center", ncol=2, fontsize=8.5, bbox_to_anchor=(.5, -.1))
-        show_fixed(fig)
-    with g2:
-        fig, ax = plt.subplots(figsize=(4.0, 2.6))
-        fig.subplots_adjust(left=.1, right=.97, top=.88, bottom=.12)
-        gm = df.groupby("Gender")[FITUR].mean().T
-        gm.plot.bar(ax=ax, color=[GENDER_PALETTE.get(g, GRAY) for g in gm.columns], rot=0, width=.7)
-        for cont in ax.containers:
-            ax.bar_label(cont, fmt="%.0f", padding=2, fontsize=8.5, fontweight="bold")
-        ax.set_title("Average by gender")
-        ax.set_xlabel("")
-        ax.legend(title="")
-        show_fixed(fig)
-    with g3:
-        male, female = df[df["Gender"] == "Male"], df[df["Gender"] == "Female"]
-        pv = {k: mannwhitneyu(male[k], female[k], alternative="two-sided").pvalue for k in FITUR}
-        v_rows = "".join(
-            f'<div class="fe-r" style="--c:{C_FITUR[k]}"><div class="k"><i></i>{k}</div>'
-            f'<div class="sm">{"No significant difference" if pv[k] > .05 else "Significant difference"}</div></div>'
-            for k in FITUR
-        )
-        st.markdown('<div class="fe" style="--cols: minmax(90px, 1fr) 2fr"><div class="fe-h"><div>Measure</div>'
-                    '<div>Female vs male</div></div>' + v_rows + '</div>', unsafe_allow_html=True)
+    # Donut, bar chart and table sit in one grid row, so the three cards always share one height.
+    fig, ax = plt.subplots(figsize=(2.4, 2.7))
+    fig.subplots_adjust(left=.05, right=.95, top=.82, bottom=.16)
+    cnt = df["Gender"].value_counts()
+    ax.pie(cnt, colors=[GENDER_PALETTE.get(g, GRAY) for g in cnt.index],
+           autopct="%1.0f%%", wedgeprops=dict(width=.42, edgecolor="white", linewidth=2),
+           textprops=dict(weight="bold"), pctdistance=.78)
+    ax.legend(cnt.index, loc="lower center", ncol=2, fontsize=8.5, bbox_to_anchor=(.5, -.12))
+    fig.text(.04, .95, "Gender split", ha="left", va="top", fontsize=10, fontweight="bold", color=INK)
+    donut = fig_img(fig)
+
+    fig, ax = plt.subplots(figsize=(4.0, 2.7))
+    fig.subplots_adjust(left=.1, right=.97, top=.88, bottom=.12)
+    gm = df.groupby("Gender")[FITUR].mean().T
+    gm.plot.bar(ax=ax, color=[GENDER_PALETTE.get(g, GRAY) for g in gm.columns], rot=0, width=.7)
+    for cont in ax.containers:
+        ax.bar_label(cont, fmt="%.0f", padding=2, fontsize=8.5, fontweight="bold")
+    ax.set_title("Average by gender")
+    ax.set_xlabel("")
+    ax.legend(title="")
+    bars = fig_img(fig)
+
+    male, female = df[df["Gender"] == "Male"], df[df["Gender"] == "Female"]
+    pv = {k: mannwhitneyu(male[k], female[k], alternative="two-sided").pvalue for k in FITUR}
+    v_rows = "".join(
+        f'<div class="fe-r" style="--c:{C_FITUR[k]}"><div class="k"><i></i>{k}</div>'
+        f'<div class="sm">{"No significant difference" if pv[k] > .05 else "Significant difference"}</div></div>'
+        for k in FITUR
+    )
+    table = ('<div class="fe" style="--cols: minmax(90px, 1fr) 2fr"><div class="fe-h"><div>Measure</div>'
+             '<div>Female vs male</div></div>' + v_rows + '</div>')
+    st.markdown(f'<div class="gr"><div class="gc">{donut}</div><div class="gc">{bars}</div>'
+                f'<div class="gc gt">{table}</div></div>', unsafe_allow_html=True)
     if all(p > .05 for p in pv.values()):
         takeaway("<b>No significant gender difference</b> (Mann-Whitney test, 5% level), "
                  "so gender is a weak segmentation basis.")
@@ -1380,9 +1405,10 @@ elif halaman.startswith("4."):
     # Cut height that yields exactly n_cl groups: midway between the two merges that bracket it.
     garis = (Z[-n_cl, 2] + Z[-(n_cl - 1), 2]) / 2
     fig, ax = plt.subplots(figsize=(8.2, 3.0))
+    set_link_color_palette(DENDRO_PALETTE)
     dendrogram(Z, truncate_mode="lastp", p=20, leaf_rotation=90, ax=ax, color_threshold=garis,
                above_threshold_color=GRAY)
-    ax.axhline(garis, color=ORANGE, ls="--", lw=1.2)
+    ax.axhline(garis, color=PINK_D, ls="--", lw=1.2)
     ax.set_title("Dendrogram")
     ax.set_ylabel("Distance")
     show(fig)
@@ -1449,10 +1475,10 @@ elif halaman.startswith("5."):
 
     a, b, c = st.columns(3)
     kpi(a, "Clusters", n_cl, BLUE, hint="Dense groups found")
-    kpi(b, "Noise", f"{(~mask).sum()} · {(~mask).mean():.0%}", ORANGE, hint="Customers not placed in any segment")
+    kpi(b, "Noise", f"{(~mask).sum()} · {(~mask).mean():.0%}", PINK, hint="Customers not placed in any segment")
     if n_cl >= 2 and mask.sum() > 1:
         sil_db = silhouette_score(X4[mask], d_db.loc[mask, "Cluster_DB"])
-        kpi(c, "Silhouette (without noise)", f"{sil_db:.3f}", GREEN, hint=sil_hint(sil_db))
+        kpi(c, "Silhouette (without noise)", f"{sil_db:.3f}", BLUE_D, hint=sil_hint(sil_db))
     else:
         kpi(c, "Silhouette", "–", GRAY)
         st.warning("Fewer than 2 clusters. Adjust eps or min_samples.")
@@ -1493,7 +1519,8 @@ else:
     noise_pct = (~mask).mean() * 100
 
     stitle("Scores")
-    fig, axes = plt.subplots(1, 3, figsize=(9.5, 2.8))
+    fig, axes = plt.subplots(1, 3, figsize=(9.5, 3.0))
+    fig.subplots_adjust(left=.05, right=.98, top=.76, bottom=.13, wspace=.3)
     for ax, (key, judul, arah) in zip(axes, [("Silhouette", "Silhouette", "higher is better"),
                                               ("DBI", "Davies-Bouldin", "lower is better"),
                                               ("CH", "Calinski-Harabasz", "higher is better")]):
@@ -1506,11 +1533,11 @@ else:
                 b_.set_edgecolor("white")
         ax.tick_params(axis="x", labelsize=8)
         ax.bar_label(bars, fmt="%.2f" if key != "CH" else "%.0f", padding=2, fontweight="bold")
+        # Title and hint are offset in points, so the gap between them is the same in every panel.
         ax.set_title(judul, fontsize=9.5, pad=22)
-        ax.text(0, 1.04, arah, transform=ax.transAxes, ha="left", va="bottom",
-                fontsize=7.5, color=MUTED)
+        ax.annotate(arah, xy=(0, 1), xycoords="axes fraction", xytext=(0, 5), textcoords="offset points",
+                    ha="left", va="bottom", fontsize=7.5, color=MUTED)
         ax.set_ylim(0, max(vals) * 1.2 if max(vals) > 0 else 1)
-    plt.tight_layout()
     show(fig)
     if "DBSCAN" in res:
         st.caption(f"*DBSCAN scores exclude the {noise_pct:.0f}% of customers flagged as noise.")
