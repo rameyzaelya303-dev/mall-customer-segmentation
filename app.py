@@ -1,9 +1,12 @@
+import re
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 import streamlit as st
 
+from matplotlib.colors import LinearSegmentedColormap
 from scipy.stats import mannwhitneyu
 from scipy.cluster.hierarchy import dendrogram, linkage, fcluster
 from sklearn.preprocessing import StandardScaler
@@ -184,13 +187,6 @@ html, body, .stApp, [class*="css"] {
 }
 
 /* ---------- Page header ---------- */
-.crumb {
-    display: flex; align-items: center; gap: 8px;
-    font-size: .74rem; font-weight: 600; letter-spacing: .04em;
-    color: #8A7881; margin-bottom: .35rem; text-transform: uppercase;
-}
-.crumb .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.crumb .sep { color: #D8CCD2; }
 [data-testid="stMainBlockContainer"] h1 {
     color: #332B2D; font-size: 2.05rem; font-weight: 700;
     letter-spacing: -.04em; line-height: 1.16; margin: 0 0 .5rem 0; padding: 0 0 1.1rem 0;
@@ -218,8 +214,21 @@ html, body, .stApp, [class*="css"] {
 .kpi:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(60,40,52,.05), 0 8px 20px rgba(60,40,52,.05); }
 .kpi .bar { width: 26px; height: 4px; border-radius: 8px; margin-bottom: 12px; }
 .kpi .v { font-size: 1.75rem; font-weight: 700; letter-spacing: -.04em; line-height: 1.12; color: #332B2D; }
-.kpi .l { font-size: .78rem; color: #766C6A; margin-top: 6px; line-height: 1.35; display: flex; align-items: center; gap: 6px; }
-.kpi .l svg { width: 15px; height: 15px; flex: none; stroke: #8C7C84; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.kpi .l { font-size: .78rem; color: #766C6A; margin-top: 6px; line-height: 1.35; }
+
+/* Metric cards with a circular icon badge */
+.kpi-ic { display: flex; align-items: center; gap: 14px; }
+.kpi .badge {
+    width: 46px; height: 46px; flex: none; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--c) 70%, white);
+    border: 1.5px solid color-mix(in srgb, var(--c) 82%, #332B2D);
+}
+.kpi .badge svg {
+    width: 23px; height: 23px; stroke: #332B2D; fill: none;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.kpi .body { min-width: 0; }
 
 .chip {
     min-height: 100px; padding: 13px 14px 14px; margin: 0 0 10px;
@@ -250,6 +259,14 @@ html, body, .stApp, [class*="css"] {
 .kf .d { font-size: .82rem; color: #766C6A; margin-top: 2px; line-height: 1.45; }
 @media (max-width: 800px) { .kf-wrap { grid-template-columns: 1fr; } }
 
+/* Overview findings: left accent border, no fill */
+.fd-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 40px; margin: 6px 0 6px; }
+.fd { border-left: 3px solid var(--c); padding: 2px 0 2px 14px; }
+.fd .k { font-size: .78rem; font-weight: 700; color: #8A7881; }
+.fd .t { font-size: .9rem; color: #51464A; line-height: 1.5; margin-top: 3px; }
+.fd .t b { color: #332B2D; font-weight: 650; }
+@media (max-width: 800px) { .fd-wrap { grid-template-columns: 1fr; } }
+
 /* Personas: a roster with size and mini meters, no boxes or dividers */
 .roster { display: flex; flex-direction: column; gap: 24px; margin: 6px 0 4px; }
 .pr {
@@ -272,12 +289,11 @@ html, body, .stApp, [class*="css"] {
     .pr { grid-template-columns: 1fr; }
 }
 
-/* Persona cards keep a distinct color per cluster */
+/* Persona cards keep a distinct color per cluster (left accent only) */
 .pc {
     padding: 16px 17px 17px 18px; background: var(--surface);
     border: 1px solid var(--hairline); border-left: 5px solid var(--c);
     border-radius: 14px; margin: 0 0 14px; box-shadow: var(--shadow);
-    background-image: linear-gradient(180deg, color-mix(in srgb, var(--c) 11%, white) 0%, white 62px);
 }
 .pc .n { font-size: 1.08rem; font-weight: 700; color: #40363A; display: flex; align-items: center; gap: 8px; }
 .pc .n::before {
@@ -292,10 +308,10 @@ html, body, .stApp, [class*="css"] {
 .pc .st span { font-size: .76rem; color: #766C6A; }
 .pc .d { font-size: .85rem; line-height: 1.55; color: #51464A; }
 
-/* Feature engineering: compact comparison table */
-.fe { margin: 2px 0 6px; }
+/* Feature engineering: compact comparison tables */
+.fe { margin: 2px 0 6px; --cols: minmax(170px, 1.2fr) minmax(220px, 2fr) minmax(120px, 1fr) 96px; }
 .fe-h, .fe-r {
-    display: grid; grid-template-columns: minmax(170px, 1.2fr) minmax(220px, 2fr) minmax(120px, 1fr) 96px;
+    display: grid; grid-template-columns: var(--cols);
     gap: 6px 22px; align-items: center; padding: 11px 4px;
 }
 .fe-h { font-size: .78rem; font-weight: 600; color: #8A7881; padding-bottom: 8px; border-bottom: 1px solid #E6DEE3; }
@@ -307,6 +323,9 @@ html, body, .stApp, [class*="css"] {
     display: inline-flex; align-items: center; justify-content: center; color: #51464A;
     background: color-mix(in srgb, var(--c) 40%, white);
 }
+.fe-r .k i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+.fe-r .sm { font-size: .84rem; color: #766C6A; line-height: 1.45; }
+.fe-r .us { text-align: right; font-size: .82rem; font-weight: 650; color: #66515A; }
 .fe-h .dm, .fe-r .dm { text-align: right; }
 .fe-r .dm { font-size: 1.15rem; font-weight: 700; color: #332B2D; }
 @media (max-width: 800px) {
@@ -324,7 +343,7 @@ html, body, .stApp, [class*="css"] {
 .path .pi span { font-size: .9rem; font-weight: 600; color: #40363A; }
 .path .pi b { margin-right: 7px; color: var(--accent); font-weight: 700; }
 
-/* Overview: map summary rows and next-step guide */
+/* Map summary rows */
 .mapsum { display: flex; flex-direction: column; gap: 15px; margin: 4px 0 6px; }
 .mr { display: grid; grid-template-columns: 62px minmax(180px, 1.5fr) minmax(210px, 1.3fr); gap: 6px 22px; align-items: center; }
 .mr .cid { display: flex; align-items: center; gap: 8px; font-size: .9rem; font-weight: 700; color: #40363A; }
@@ -333,14 +352,8 @@ html, body, .stApp, [class*="css"] {
 .mr .tx span { font-size: .82rem; color: #766C6A; }
 .mr .ps { font-size: .9rem; font-weight: 600; color: #40363A; }
 .mr .ps span { display: block; font-size: .8rem; font-weight: 400; color: #766C6A; }
-.next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 48px; margin: 4px 0; }
-.nx { display: flex; gap: 12px; align-items: baseline; }
-.nx b { min-width: 14px; font-weight: 700; color: var(--accent); }
-.nx .t { font-size: .95rem; font-weight: 650; color: #332B2D; }
-.nx .d { font-size: .83rem; color: #766C6A; margin-top: 2px; line-height: 1.45; }
 @media (max-width: 800px) {
     .mr { grid-template-columns: 1fr; }
-    .next { grid-template-columns: 1fr; }
 }
 
 /* Sidebar glossary */
@@ -417,19 +430,15 @@ def title_case(text):
     }
     for old, new in replacements.items():
         value = value.replace(old, new)
+    # Short connecting words stay lowercase inside a heading.
+    value = re.sub(r"(?<=\S) (And|Or|By|To|Of|In|For|With|Per) ",
+                   lambda m: f" {m.group(1).lower()} ", value)
     return value
 
 
 def header(step, title, sub=None):
-    # Breadcrumb + main heading; subtitle text is intentionally omitted on every page.
-    # sub remains in the signature so existing page calls stay unchanged.
-    num = "".join(ch for ch in str(step) if ch.isdigit())
-    crumb = f"Step {num} of 6" if num else str(step)
-    st.markdown(
-        f'<div class="crumb"><span class="dot"></span>Mall Customer Segmentation'
-        f'<span class="sep">/</span>{crumb}</div>',
-        unsafe_allow_html=True,
-    )
+    # Main heading only: no kicker or breadcrumb above it, and no subtitle.
+    # step and sub remain in the signature so existing page calls stay unchanged.
     st.title(title_case(title))
 
 
@@ -452,13 +461,21 @@ KPI_ICONS = {
 
 
 def kpi(col, label, value, color=ACCENT, icon=None, hint=None):
-    svg = f'<svg viewBox="0 0 24 24">{KPI_ICONS[icon]}</svg>' if icon else ""
     extra = f'<div class="h">{hint}</div>' if hint else ""
-    col.markdown(
-        f'<div class="kpi"><div class="bar" style="background:{color}"></div>'
-        f'<div class="v">{value}</div><div class="l">{svg}<span>{label}</span></div>{extra}</div>',
-        unsafe_allow_html=True,
-    )
+    if icon:
+        # Icon sits in a circular badge so the metric reads at a glance.
+        col.markdown(
+            f'<div class="kpi kpi-ic" style="--c:{color}">'
+            f'<div class="badge"><svg viewBox="0 0 24 24">{KPI_ICONS[icon]}</svg></div>'
+            f'<div class="body"><div class="v">{value}</div><div class="l"><span>{label}</span></div>{extra}</div></div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        col.markdown(
+            f'<div class="kpi"><div class="bar" style="background:{color}"></div>'
+            f'<div class="v">{value}</div><div class="l"><span>{label}</span></div>{extra}</div>',
+            unsafe_allow_html=True,
+        )
 
 
 def chip(col, key, title, sub, color):
@@ -517,6 +534,11 @@ def mix(c1, c2, t):
     a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
     b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b))
+
+
+# Heatmap palettes built from the same pastel family as every other chart.
+CORR_CMAP = LinearSegmentedColormap.from_list("pastel_div", [mix(BLUE, INK, .12), "#FFFFFF", ROSE])
+SEQ_CMAP = LinearSegmentedColormap.from_list("pastel_seq", ["#FFFFFF", mix(BLUE, INK, .06)])
 
 
 def level_income(x):
@@ -710,7 +732,65 @@ def map_summary(info, total):
     st.markdown('<div class="mapsum">' + "".join(rows) + '</div>', unsafe_allow_html=True)
 
 
-def cluster_report(df, col, centroid=False, after_segments=None):
+def eda_findings(df):
+    """Short EDA findings for the overview, computed from the loaded data."""
+    def skew_word(v):
+        return "near-symmetric" if abs(v) < .5 else ("right-skewed" if v > 0 else "left-skewed")
+
+    def strength(v):
+        a = abs(v)
+        return "weak" if a < .3 else ("moderate" if a < .6 else "strong")
+
+    sk = {k: df[k].skew() for k in FITUR}
+    corr = df[FITUR].corr()
+    r_is, r_as = corr.loc["Income", "Spending"], corr.loc["Age", "Spending"]
+
+    out_notes = []
+    for k in FITUR:
+        q1, q3 = df[k].quantile([.25, .75])
+        iqr = q3 - q1
+        n_out = int(((df[k] < q1 - 1.5 * iqr) | (df[k] > q3 + 1.5 * iqr)).sum())
+        if n_out:
+            out_notes.append(f"{k.lower()} ({n_out})")
+
+    male, female = df[df["Gender"] == "Male"], df[df["Gender"] == "Female"]
+    sig = [k for k in FITUR if mannwhitneyu(male[k], female[k], alternative="two-sided").pvalue < .05]
+
+    ag = df.groupby("Age_group", observed=True)["Spending"].mean()
+    top_age = ag.idxmax()
+
+    dist = (f"Age is <b>{skew_word(sk['Age'])}</b> (skew {sk['Age']:.2f}), income <b>{skew_word(sk['Income'])}</b> "
+            f"({sk['Income']:.2f}) and spending <b>{skew_word(sk['Spending'])}</b> ({sk['Spending']:.2f}). ")
+    dist += (f"IQR outliers appear in {', '.join(out_notes)} and are kept as genuine customers."
+             if out_notes else "No IQR outliers were found.")
+
+    rel = (f"Income and spending have a <b>{strength(r_is)}</b> linear correlation (r = {r_is:.2f})")
+    rel += (", yet the scatter forms distinct groups, which suits clustering. " if abs(r_is) < .3 else ". ")
+    rel += (f"Age has a <b>{strength(r_as)} {'negative' if r_as < 0 else 'positive'}</b> link with spending "
+            f"(r = {r_as:.2f}).")
+
+    gen = ("<b>No significant gender difference</b> on age, income or spending (Mann-Whitney, all p &gt; 0.05), "
+           "so gender is not used to form segments." if not sig else
+           f"Gender differs significantly on <b>{', '.join(k.lower() for k in sig)}</b> (Mann-Whitney, p &lt; 0.05).")
+
+    age = (f"Age group <b>{top_age}</b> has the highest average spending score "
+           f"(<b>{ag.max():.0f}/100</b>); <b>{ag.idxmin()}</b> has the lowest (<b>{ag.min():.0f}/100</b>).")
+
+    return [("Distribution", dist, BLUE), ("Relationships", rel, PINK),
+            ("Gender", gen, GREEN), ("Age groups", age, YELLOW)]
+
+
+def findings_block(items):
+    st.markdown(
+        '<div class="fd-wrap">' + "".join(
+            f'<div class="fd" style="--c:{c}"><div class="k">{k}</div><div class="t">{t}</div></div>'
+            for k, t, c in items
+        ) + '</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def cluster_report(df, col, centroid=False, after_segments=None, compact=False):
     info = build_info(df, col)
     ids = sorted(info)
     valid = [i for i in ids if i != -1]
@@ -741,7 +821,7 @@ def cluster_report(df, col, centroid=False, after_segments=None):
         after_segments(info, total)
 
     # ---- Key insights ----
-    if valid:
+    if valid and not compact:
         big = max(valid, key=lambda i: info[i]["n"])
         top = max(valid, key=lambda i: info[i]["sp"])
         young = min(valid, key=lambda i: info[i]["age"])
@@ -815,7 +895,7 @@ def cluster_report(df, col, centroid=False, after_segments=None):
         rule += " Segments that share a persona are told apart by average age."
     takeaway(rule)
 
-    if not valid:
+    if not valid or compact:
         return info
 
     # ---- Profile comparison ----
@@ -947,10 +1027,10 @@ halaman = st.sidebar.radio(
 )
 
 # =============================================================================
-# 1. EDA
+# 0. OVERVIEW
 # =============================================================================
 if halaman == "Overview":
-    header("Start here", "Overview")
+    header("Overview", "Overview")
 
     stitle("Workflow")
     flow = [("Understand the data", [("1", "Data & EDA"), ("2", "Feature Engineering")]),
@@ -964,30 +1044,23 @@ if halaman == "Overview":
         ) + "</div>",
         unsafe_allow_html=True,
     )
-    takeaway("Segments are built with <b>K-Means</b> on <b>income and spending score only</b>, both rescaled to "
-             "comparable ranges, and <b>5 segments</b> is a starting point rather than a verdict. Age and gender "
-             "are not used to form segments; they only describe them afterward. Steps 3 to 6 let you change these choices.")
 
     d_ov = df.copy()
     d_ov["Cluster"] = KMeans(n_clusters=5, n_init=10, random_state=42).fit_predict(X4)
-    metric_row(metrik(X4, d_ov["Cluster"]))
-    cluster_report(d_ov, "Cluster", centroid=True, after_segments=map_summary)
+    m_ov = metrik(X4, d_ov["Cluster"])
 
-    stitle("Where to go next")
-    nxt = [("1", "Data & EDA", "Check that the data is clean, then see how age, income and spending are spread and related."),
-           ("2", "Feature Engineering", "See the four ways the customer data can be prepared before clustering."),
-           ("3", "K-Means", "Choose how many segments to make and read each segment's profile. Results can be downloaded."),
-           ("4", "Hierarchical", "Build segments by merging similar customers step by step, using a tree to decide the cut."),
-           ("5", "DBSCAN", "Find crowded groups and flag unusual customers as noise."),
-           ("6", "Model Comparison", "Put the three methods side by side on scores and segment maps.")]
-    st.markdown(
-        '<div class="next">' + "".join(
-            f'<div class="nx"><b>{n}</b><div><div class="t">{t}</div><div class="d">{d}</div></div></div>'
-            for n, t, d in nxt
-        ) + "</div>",
-        unsafe_allow_html=True,
-    )
+    stitle("Summary")
+    takeaway(f"K-Means on standardized <b>income and spending score</b> yields <b>5 segments</b> "
+             f"(silhouette <b>{m_ov['Silhouette']:.2f}</b>). Age and gender only describe the segments afterward. "
+             "The segment count is a starting point and can be changed in Step 3.")
+    findings_block(eda_findings(df))
 
+    metric_row(m_ov)
+    cluster_report(d_ov, "Cluster", centroid=True, compact=True)
+
+# =============================================================================
+# 1. EDA
+# =============================================================================
 elif halaman.startswith("1."):
     header("Step 1", "Data & EDA")
 
@@ -1093,8 +1166,9 @@ elif halaman.startswith("1."):
     h1, h2 = st.columns([2, 3])
     with h1:
         fig, ax = plt.subplots(figsize=(3.2, 2.7))
-        sns.heatmap(df[FITUR].corr(), annot=True, fmt=".2f", cmap="crest", center=0, vmin=-1, vmax=1,
-                    ax=ax, cbar=False, annot_kws=dict(weight="bold"), linewidths=2, linecolor="white")
+        sns.heatmap(df[FITUR].corr(), annot=True, fmt=".2f", cmap=CORR_CMAP, vmin=-1, vmax=1,
+                    ax=ax, cbar=False, annot_kws=dict(weight="bold", color=INK), linewidths=2, linecolor="white")
+        ax.set_title("Correlation")
         show(fig)
     with h2:
         fig, ax = plt.subplots(figsize=(4.6, 2.7))
@@ -1134,21 +1208,67 @@ elif halaman.startswith("2."):
              "<b>One-hot encoded</b> turns each category (such as Low, Mid, High) into its own 0/1 column, "
              "which is why S3 has more <b>dimensions</b>: the number of columns the model sees.")
 
-    stitle("Standardization")
-    raw = df[["Income", "Spending"]]
-    fig, axes = plt.subplots(1, 2, figsize=(8.5, 2.5))
-    for k in ["Income", "Spending"]:
-        sns.kdeplot(raw[k], ax=axes[0], color=C_FITUR[k], fill=True, alpha=.2, linewidth=2, label=k)
-        sns.kdeplot(X4[k], ax=axes[1], color=C_FITUR[k], fill=True, alpha=.2, linewidth=2, label=k)
-    axes[0].set_title("Before · different scales")
-    axes[1].set_title("After · comparable scales")
-    for ax in axes:
-        ax.legend()
-        ax.set_xlabel("")
+    # ---- Derived features ----
+    stitle("Derived features")
+    derived = [
+        ("Age_group", "Age binned into 18–25, 26–35, 36–50 and &gt; 50",
+         "Separates life stages that tend to spend differently", "S3", PINK),
+        ("Income_group", "Income binned into Low (≤ 40k), Mid (41–70k) and High (&gt; 70k)",
+         "Matches the income levels behind persona names", "S3", BLUE),
+        ("Spending_group", "Spending score binned into Low (≤ 40), Mid (41–60) and High (&gt; 60)",
+         "Turns a 1–100 score into tiers that marketing can act on", "S3", GREEN),
+        ("Gender_code", "Female = 0, Male = 1",
+         "Lets a binary attribute enter a distance calculation", "S2", YELLOW),
+        ("Z-score", "z = (x − μ) / σ, per feature",
+         "Puts years, k$ and score points on one scale", "S1 · S2 · S4", PURPLE),
+        ("One-hot columns", "One 0/1 column for each category level",
+         "Encodes groups without implying a numeric order", "S3", PEACH),
+    ]
+    d_rows = "".join(
+        f'<div class="fe-r" style="--c:{c_}"><div class="k"><i></i>{n_}</div>'
+        f'<div class="sm">{b_}</div><div class="sm">{r_}</div><div class="us">{u_}</div></div>'
+        for n_, b_, r_, u_, c_ in derived
+    )
+    st.markdown(
+        '<div class="fe" style="--cols: minmax(130px, 1fr) minmax(230px, 1.7fr) minmax(220px, 1.6fr) 96px">'
+        '<div class="fe-h"><div>Feature</div><div>Basis</div><div>Relevance</div>'
+        '<div class="dm">Used in</div></div>' + d_rows + '</div>',
+        unsafe_allow_html=True,
+    )
+
+    # ---- Before / after scaling ----
+    stitle("Before and after scaling")
+    X1 = scenarios["S1"]
+    ba_rows = "".join(
+        f'<div class="fe-r" style="--c:{C_FITUR[k]}"><div class="k"><i></i>{k}</div>'
+        f'<div class="sm">{df[k].mean():.1f} ({df[k].std(ddof=0):.1f})</div>'
+        f'<div class="sm">{X1[k].mean():.2f} ({X1[k].std(ddof=0):.2f})</div>'
+        f'<div class="sm">{df[k].min():.0f} to {df[k].max():.0f} → {X1[k].min():.2f} to {X1[k].max():.2f}</div></div>'
+        for k in FITUR
+    )
+    st.markdown(
+        '<div class="fe" style="--cols: minmax(110px, 1fr) 1.3fr 1.3fr 2fr">'
+        '<div class="fe-h"><div>Feature</div><div>Before · Mean (SD)</div>'
+        '<div>After · Mean (SD)</div><div>Range Before → After</div></div>' + ba_rows + '</div>',
+        unsafe_allow_html=True,
+    )
+
+    fig, axes = plt.subplots(2, 3, figsize=(9.5, 3.9))
+    for j, k in enumerate(FITUR):
+        sns.kdeplot(df[k], ax=axes[0, j], color=C_FITUR[k], fill=True, alpha=.25, linewidth=2)
+        sns.kdeplot(X1[k], ax=axes[1, j], color=C_FITUR[k], fill=True, alpha=.25, linewidth=2)
+        axes[0, j].set_title(f"{k} · Before")
+        axes[1, j].set_title(f"{k} · After")
+        for ax in axes[:, j]:
+            ax.set_xlabel("")
+            ax.set_ylabel("")
+            ax.set_yticks([])
     plt.tight_layout()
     show(fig)
-    takeaway("Distance-based algorithms need <b>comparable scales</b>.")
+    takeaway("The shape of each distribution is unchanged. Only the scale moves to mean 0 and SD 1, "
+             "so distance-based methods weigh all features equally.")
 
+    # ---- Groups and dimensions ----
     stitle("Groups for profiling")
     fig, axes = plt.subplots(1, 3, figsize=(9.5, 2.4))
     palettes = {"Age_group": [BLUE, ORANGE, GREEN, PURPLE], "Income_group": [BLUE, ORANGE, GREEN],
@@ -1160,6 +1280,25 @@ elif halaman.startswith("2."):
         ax.set_title(col_.replace("_", " "))
     plt.tight_layout()
     show(fig)
+
+    e1, e2 = st.columns(2)
+    with e1:
+        fig, ax = plt.subplots(figsize=(4.2, 2.5))
+        dims = {code: scenarios[code].shape[1] for code in scenarios}
+        bars = ax.bar(list(dims), list(dims.values()), color=[SCENARIO_PALETTE[s] for s in dims], width=.55)
+        ax.bar_label(bars, padding=2, fontweight="bold")
+        ax.set_ylim(0, max(dims.values()) * 1.2)
+        ax.set_title("Dimensions per scenario")
+        show(fig)
+    with e2:
+        fig, ax = plt.subplots(figsize=(4.2, 2.5))
+        ct = pd.crosstab(df["Income_group"], df["Spending_group"])
+        sns.heatmap(ct, annot=True, fmt="d", cmap=SEQ_CMAP, ax=ax, cbar=False,
+                    linewidths=2, linecolor="white", annot_kws=dict(weight="bold", color=INK))
+        ax.set_xlabel("Spending group")
+        ax.set_ylabel("Income group")
+        ax.set_title("Customers by income and spending group")
+        show(fig)
 
 # =============================================================================
 # 3. K-MEANS
@@ -1212,7 +1351,7 @@ elif halaman.startswith("3."):
         show(fig)
 
     win = best["Silhouette"].idxmax()
-    note = (" Extra features add noise here." if win == "S4" else "") + \
+    note = (" Additional features reduce separation here." if win == "S4" else "") + \
         " Scores from different feature sets are not strictly comparable."
     takeaway(f"Best: <b>{win}</b> with k = <b>{int(best.loc[win, 'k'])}</b> "
              f"(silhouette <b>{best.loc[win, 'Silhouette']:.3f}</b>)." + note)
@@ -1255,15 +1394,8 @@ elif halaman.startswith("4."):
     ax.set_ylabel("Distance")
     show(fig)
 
-    n_cut = len(set(fcluster(Z, t=garis, criterion="distance")))
-    takeaway(f"Cut at <b>{garis}</b> gives <b>{n_cut} clusters</b>. "
-             "Taller branches join customers who differ more, so cutting across a long vertical gap gives natural groups.")
-
     n_cl = st.slider("Number of segments to use", 2, 10, 5,
                      help="How many groups the hierarchical model creates for the results below.")
-    if n_cl != n_cut:
-        st.caption(f"The cut-off line gives {n_cut} clusters but the model below uses {n_cl}. "
-                   "Adjust the cut-off or the slider to match.")
     d_hc = df.copy()
     d_hc["Cluster_H"] = AgglomerativeClustering(n_clusters=n_cl, linkage="ward").fit_predict(X4)
 
