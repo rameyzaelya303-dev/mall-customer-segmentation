@@ -56,10 +56,12 @@ CLUSTER_PALETTE = [PINK, BLUE, YELLOW, GREEN, PURPLE, PEACH, TEAL, ROSE, LILAC]
 
 FITUR = ["Age", "Income", "Spending"]
 C_FITUR = {"Age": PINK, "Income": BLUE, "Spending": GREEN}
-GENDER_PALETTE = {"Female": PINK, "Male": BLUE}
+GENDER_PALETTE = {"Female": LILAC, "Male": TEAL}
 # Related but distinguishable colors across feature scenarios and algorithms.
 SCENARIO_PALETTE = {"S1": PINK, "S2": BLUE, "S3": YELLOW, "S4": GREEN}
-MODEL_PALETTE = {"K-Means": BLUE, "Hierarchical": GREEN, "DBSCAN": PINK}
+SC_NAMES = {"S1": "S1 · Basic", "S2": "S2 · Basic + Gender", "S3": "S3 · Customer Profile", "S4": "S4 · Income + Spending"}
+# Muted tones so model colors never collide with feature or persona colors.
+MODEL_PALETTE = {"K-Means": "#9AA5B8", "Hierarchical": "#A9B6A4", "DBSCAN": "#B9A5B0"}
 
 # =============================================================================
 # PLOT STYLE
@@ -293,7 +295,7 @@ html, body, .stApp, [class*="css"] {
 .st1 b { font-size: 1.02rem; font-weight: 650; color: #40363A; white-space: nowrap; }
 .mt .mh { display: flex; justify-content: space-between; font-size: .76rem; color: #766C6A; margin-bottom: 5px; }
 .mt .mh b { color: #40363A; font-weight: 650; }
-.mt .tr { height: 7px; border-radius: 99px; background: #F0EBEE; overflow: hidden; }
+.mt .tr { height: 7px; border-radius: 99px; background: #E8E0E5; overflow: hidden; }
 .mt .tr i { display: block; height: 100%; border-radius: 99px; }
 @media (max-width: 800px) {
     .rd { grid-template-columns: 1fr; gap: 2px; }
@@ -392,7 +394,7 @@ html, body, .stApp, [class*="css"] {
     box-shadow: var(--shadow); padding: 10px 12px; box-sizing: border-box; max-width: 100%;
 }
 .comp-legend {
-    font-size: .74rem; line-height: 1.5; color: #555D66; min-height: 58px;
+    font-size: .74rem; line-height: 1.5; color: #555D66; min-height: 96px;
     padding: 9px 10px; border-top: 1px solid #EEE7EA;
 }
 .comp-legend span { display: inline-block; margin: 1px 8px 2px 0; white-space: nowrap; }
@@ -503,7 +505,12 @@ def side_label(text):
 
 def show(fig):
     # Keep plots at their authored dimensions instead of stretching across the page.
-    st.pyplot(fig, use_container_width=False)
+    # Rendered as an image so it does not depend on st.pyplot's width arguments, which vary by version.
+    from PIL import Image
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=200, bbox_inches="tight")
+    px = Image.open(io.BytesIO(buf.getvalue())).size[0]
+    st.image(buf.getvalue(), width=max(1, px // 2))
     plt.close(fig)
 
 
@@ -654,8 +661,8 @@ def kmeans_grid(_scenarios, k_min, k_max, data_key):
 @st.cache_data
 def dbscan_grid(_X, data_key):
     rows = []
-    for eps in np.round(np.arange(0.2, 0.8, 0.05), 2):
-        for ms in range(3, 9):
+    for eps in np.round(np.arange(0.1, 1.01, 0.05), 2):
+        for ms in range(3, 13):
             lab = DBSCAN(eps=eps, min_samples=ms).fit_predict(_X)
             mask = lab != -1
             s = silhouette_score(_X[mask], lab[mask]) if (len(set(lab[mask])) >= 2 and mask.sum() > 50) else np.nan
@@ -677,12 +684,14 @@ def draw_scatter(ax, df, col, info, centroid=False, legend=True):
         sub = df[df[col] == cid]
         noise = cid == -1
         ax.scatter(sub["Income"], sub["Spending"], s=16 if noise else 23,
-                   c=info[cid]["color"], marker="x" if noise else "o", alpha=.78,
-                   edgecolor=info[cid]["color"] if noise else "white", linewidth=.5,
+                   c=info[cid]["color"], marker="x" if noise else "o", alpha=.85,
+                   edgecolor=info[cid]["color"] if noise else mix(info[cid]["color"], INK, .3), linewidth=.6,
                    label=label(cid, info))
         if centroid and not noise:
             ax.scatter(sub["Income"].mean(), sub["Spending"].mean(), c=INK, marker="X",
                        s=78, edgecolor="white", linewidth=1.2, zorder=5)
+    if centroid:
+        ax.scatter([], [], c=INK, marker="X", s=60, edgecolor="white", label="Segment center")
     ax.set_xlabel("Annual Income (k$)")
     ax.set_ylabel("Spending Score (1–100)")
     if legend:
@@ -713,7 +722,7 @@ def metric_row(m):
     kpi(a, "Silhouette · higher is better", f"{m['Silhouette']:.3f}", BLUE, hint=sil_hint(m["Silhouette"]))
     kpi(b, "Davies-Bouldin · lower is better", f"{m['DBI']:.3f}", ORANGE, hint=dbi_hint(m["DBI"]))
     kpi(c, "Calinski-Harabasz · higher is better", f"{m['CH']:.0f}", GREEN,
-        hint="No fixed scale. Use it to compare settings")
+        hint="Useful for comparing settings, not on its own")
 
 
 MAP_POS = {
@@ -752,12 +761,17 @@ def map_summary(info, total):
 
 
 def eda_findings(df):
-    """Short EDA findings for the overview, computed from the loaded data."""
+    """Short EDA findings for the overview, written in plain words and computed from the data."""
     nw = lambda t: f'<b style="white-space:nowrap">{t}</b>'
-    sk = [f"{df[k].skew():.2f}" for k in FITUR]
     corr = df[FITUR].corr()
     r_is, r_as = corr.loc["Income", "Spending"], corr.loc["Age", "Spending"]
 
+    skew_w = {k: ("balanced" if abs(df[k].skew()) < .5 else ("stretched to the high side" if df[k].skew() > 0
+                                                              else "stretched to the low side")) for k in FITUR}
+    if len(set(skew_w.values())) == 1:
+        dist = f"Age, income and spending are all {skew_w['Age']}. "
+    else:
+        dist = f"Age is {skew_w['Age']}, income {skew_w['Income']}, spending {skew_w['Spending']}. "
     out_notes = []
     for k in FITUR:
         q1, q3 = df[k].quantile([.25, .75])
@@ -765,21 +779,29 @@ def eda_findings(df):
         n_out = int(((df[k] < q1 - 1.5 * iqr) | (df[k] > q3 + 1.5 * iqr)).sum())
         if n_out:
             out_notes.append(f"{k.lower()} ({n_out})")
+    dist += (f"Unusual values in {', '.join(out_notes)} are kept as real customers." if out_notes
+             else "No unusual values.")
+
+    def link(r):
+        a = abs(r)
+        return "barely related" if a < .2 else ("weakly related" if a < .4 else ("moderately related" if a < .7 else "strongly related"))
+
+    rel = (f"Income and spending are {link(r_is)} ({nw(f'r = {r_is:.2f}')}; r runs from −1 to 1, 0 means no link), "
+           "yet clear groups appear on the map. ")
+    if abs(r_as) >= .2:
+        rel += f"Older customers tend to spend {'less' if r_as < 0 else 'more'} ({nw(f'r = {r_as:.2f}')})."
+    else:
+        rel += f"Age is barely related to spending ({nw(f'r = {r_as:.2f}')})."
 
     male, female = df[df["Gender"] == "Male"], df[df["Gender"] == "Female"]
     sig = [k for k in FITUR if mannwhitneyu(male[k], female[k], alternative="two-sided").pvalue < .05]
+    gen = ("Female and male customers do not differ meaningfully in age, income or spending." if not sig
+           else f"Female and male customers differ in {', '.join(k.lower() for k in sig)}.")
 
     ag = df.groupby("Age_group", observed=True)["Spending"].mean()
     esc = lambda v: str(v).replace(">", "&gt;")
-
-    dist = f"Skew {sk[0]} (age), {sk[1]} (income), {sk[2]} (spending). "
-    dist += (f"Outliers in {', '.join(out_notes)}, kept." if out_notes else "No outliers.")
-    rel = (f"Income and spending: {nw(f'r = {r_is:.2f}')}, yet clear groups form. "
-           f"Age and spending: {nw(f'r = {r_as:.2f}')}.")
-    gen = ("No significant difference (all p &gt; 0.05)." if not sig
-           else f"Significant on {', '.join(k.lower() for k in sig)} (p &lt; 0.05).")
-    age = (f"Highest spending: {esc(ag.idxmax())} ({ag.max():.0f}/100). "
-           f"Lowest: {esc(ag.idxmin())} ({ag.min():.0f}/100).")
+    age = (f"Highest spending: ages {esc(ag.idxmax())} ({ag.max():.0f}/100). "
+           f"Lowest: ages {esc(ag.idxmin())} ({ag.min():.0f}/100).")
 
     return [("Distribution", dist, BLUE), ("Relationships", rel, PINK),
             ("Gender", gen, GREEN), ("Age groups", age, YELLOW)]
@@ -795,7 +817,7 @@ def findings_block(items):
     )
 
 
-def cluster_report(df, col, centroid=False, after_segments=None, compact=False):
+def cluster_report(df, col, centroid=False, after_segments=None, compact=False, note=True):
     info = build_info(df, col)
     ids = sorted(info)
     valid = [i for i in ids if i != -1]
@@ -882,10 +904,11 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False):
     rows = []
     for i in ids:
         d = info[i]
-        tag = "Noise" if i == -1 else f"Cluster {i}"
+        tag = "Noise" if i == -1 else f"C{i}"
+        pre = "" if i == -1 else f"C{i} · "
         rows.append(
             f'<div class="pr" style="--c:{d["color"]}">'
-            f'<div class="who"><div class="nm"><span class="hl">{d["name"]}</span></div>'
+            f'<div class="who"><div class="nm"><span class="hl">{pre}{d["name"]}</span></div>'
             f'<div class="ds">{d["desc"]}</div></div>'
             f'<div class="sz"><b>{d["n"] / total:.0%}</b><span>{d["n"]} customers · {tag}</span></div>'
             f'<div class="mts">'
@@ -895,7 +918,9 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False):
             + '</div></div>'
         )
     st.markdown('<div class="roster">' + "".join(rows) + '</div>', unsafe_allow_html=True)
-    if not compact:
+    if compact:
+        st.caption("Names follow each segment's average income and spending. The notes are starting suggestions.")
+    if not compact and note:
         rule = ("Persona names come from each segment's average income and spending score. "
                 "Income is Low below 40k, Mid from 40k to 69k, High from 70k. "
                 "Spending is Low below 40, Mid from 40 to 59, High from 60.")
@@ -935,7 +960,8 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False):
         ax.invert_yaxis()
         ax.set_title("Gender mix")
         ax.legend(ncol=2, fontsize=8.5, loc="lower right")
-        show(fig)
+        fig.subplots_adjust(left=.1, right=.97, top=.88, bottom=.2)
+        show_fixed(fig)
     with g2:
         fig, ax = plt.subplots(figsize=(4.2, 2.0 + .16 * len(valid)))
         data = [df[df[col] == i]["Age"].dropna() for i in valid]
@@ -951,7 +977,8 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False):
         ax.set_xlabel("Age")
         ax.invert_yaxis()
         ax.set_title("Age distribution")
-        show(fig)
+        fig.subplots_adjust(left=.1, right=.97, top=.88, bottom=.2)
+        show_fixed(fig)
 
     return info
 
@@ -985,7 +1012,17 @@ GLOSSARY = """
 
 **Calinski-Harabasz**: higher is better. It has no fixed scale, so use it to compare options.
 
-**Skew and p-value**: skew shows how lopsided a distribution is. A p-value below 0.05 suggests a real difference between groups.
+**Skew**: how lopsided a distribution is. Between -0.5 and 0.5 is roughly balanced.
+
+**Outlier / IQR**: a value far outside the usual range, beyond 1.5 times the interquartile range (IQR, the spread of the middle half of customers).
+
+**Correlation (r)**: how closely two measures move together, from -1 to 1. Near 0 means little linear link.
+
+**p-value / Mann-Whitney**: a test of whether two groups differ. A p-value below 0.05 suggests a real difference, not chance.
+
+**Segment center**: the average position of a segment, shown as a black X on the map.
+
+**Dendrogram / Ward**: the tree of merges used by Hierarchical clustering. Ward merges the groups that increase spread the least.
 """
 
 
@@ -1058,8 +1095,9 @@ if halaman == "Overview":
     m_ov = metrik(X4, d_ov["Cluster"])
 
     stitle("Summary")
-    takeaway(f"K-Means on income and spending, <b>k = 5</b>, silhouette <b>{m_ov['Silhouette']:.2f}</b>. "
-             "Age and gender only profile the segments.")
+    takeaway(f"K-Means groups customers by <b>income and spending</b> into <b>5 segments</b> "
+             f"(silhouette <b>{m_ov['Silhouette']:.2f}</b>: how clearly segments separate, higher is better). "
+             "Five is a starting point; Step 3 tests other numbers.")
     findings_block(eda_findings(df))
 
     metric_row(m_ov)
@@ -1092,7 +1130,7 @@ elif halaman.startswith("1."):
     plt.tight_layout()
     show(fig)
 
-    takeaway("<b>Skew</b> shows how lopsided a spread is. Near 0 is balanced; a larger positive number means "
+    takeaway("<b>Skew</b> shows how lopsided a spread is. Between −0.5 and 0.5 is roughly balanced; a larger positive number means "
              "a few very high values stretch one side.")
 
     # Outliers
@@ -1111,24 +1149,26 @@ elif halaman.startswith("1."):
     plt.tight_layout()
     show(fig)
     if not notes:
-        takeaway("<b>No outliers</b> detected.")
-    elif all(n_.startswith("Income") for n_ in notes):
-        takeaway(f"Outliers in <b>{', '.join(notes)}</b>: high earners, so they are kept.")
+        takeaway("<b>No outliers</b>: no point lies beyond the whiskers (1.5× the interquartile range).")
     else:
-        takeaway(f"Outliers in <b>{', '.join(notes)}</b>: they look like real customers rather than errors, so they are kept.")
+        takeaway(f"Outliers are points beyond the whiskers (1.5× the interquartile range). Found in <b>{', '.join(notes)}</b>; "
+                 "they look like real customers, so they are kept.")
 
     # Gender
     stitle("Gender")
-    g1, g2, g3 = st.columns([1, 2, 2])
+    g1, g2, g3 = st.columns([1, 2, 2], gap="large")
     with g1:
-        fig, ax = plt.subplots(figsize=(2.4, 2.5))
+        fig, ax = plt.subplots(figsize=(2.4, 2.6))
+        fig.subplots_adjust(left=.05, right=.95, top=.95, bottom=.14)
         cnt = df["Gender"].value_counts()
-        ax.pie(cnt, labels=cnt.index, colors=[GENDER_PALETTE.get(g, GRAY) for g in cnt.index],
+        ax.pie(cnt, colors=[GENDER_PALETTE.get(g, GRAY) for g in cnt.index],
                autopct="%1.0f%%", wedgeprops=dict(width=.42, edgecolor="white", linewidth=2),
-               textprops=dict(weight="bold"))
-        show(fig)
+               textprops=dict(weight="bold"), pctdistance=.78)
+        ax.legend(cnt.index, loc="lower center", ncol=2, fontsize=8.5, bbox_to_anchor=(.5, -.1))
+        show_fixed(fig)
     with g2:
-        fig, ax = plt.subplots(figsize=(4.0, 2.5))
+        fig, ax = plt.subplots(figsize=(4.0, 2.6))
+        fig.subplots_adjust(left=.1, right=.97, top=.88, bottom=.12)
         gm = df.groupby("Gender")[FITUR].mean().T
         gm.plot.bar(ax=ax, color=[GENDER_PALETTE.get(g, GRAY) for g in gm.columns], rot=0, width=.7)
         for cont in ax.containers:
@@ -1136,23 +1176,22 @@ elif halaman.startswith("1."):
         ax.set_title("Average by gender")
         ax.set_xlabel("")
         ax.legend(title="")
-        show(fig)
+        show_fixed(fig)
     with g3:
         male, female = df[df["Gender"] == "Male"], df[df["Gender"] == "Female"]
         pv = {k: mannwhitneyu(male[k], female[k], alternative="two-sided").pvalue for k in FITUR}
-        fig, ax = plt.subplots(figsize=(3.8, 2.5))
-        bars = ax.bar(pv.keys(), pv.values(), color=[C_FITUR[k] for k in pv], width=.6)
-        ax.axhline(.05, color=RED, ls="--", lw=1.2)
-        ax.text(2.45, .07, "α = 0.05", color=RED, ha="right", fontsize=9, fontweight="bold")
-        ax.bar_label(bars, fmt="%.2f", padding=2, fontweight="bold")
-        ax.set_ylim(0, 1)
-        ax.set_title("Mann-Whitney p-value")
-        show(fig)
+        v_rows = "".join(
+            f'<div class="fe-r" style="--c:{C_FITUR[k]}"><div class="k"><i></i>{k}</div>'
+            f'<div class="sm">{"No significant difference" if pv[k] > .05 else "Significant difference"}</div></div>'
+            for k in FITUR
+        )
+        st.markdown('<div class="fe" style="--cols: minmax(90px, 1fr) 2fr"><div class="fe-h"><div>Measure</div>'
+                    '<div>Female vs male</div></div>' + v_rows + '</div>', unsafe_allow_html=True)
     if all(p > .05 for p in pv.values()):
-        takeaway("<b>No significant gender difference</b> (all p > 0.05, every bar above the dashed line), "
+        takeaway("<b>No significant gender difference</b> (Mann-Whitney test, 5% level), "
                  "so gender is a weak segmentation basis.")
     else:
-        takeaway("Bars below the dashed line (p < 0.05) point to a real difference between female and male customers on that measure.")
+        takeaway("Significant means the difference is unlikely to be chance (Mann-Whitney test, 5% level).")
 
     # Age group
     stitle("Age groups")
@@ -1172,7 +1211,8 @@ elif halaman.startswith("1."):
     stitle("Relationships")
     h1, h2 = st.columns([2, 3])
     with h1:
-        fig, ax = plt.subplots(figsize=(3.2, 2.7))
+        fig, ax = plt.subplots(figsize=(3.4, 2.9))
+        fig.subplots_adjust(left=.24, right=.97, top=.88, bottom=.14)
         corr_m = df[FITUR].corr()
         # Shade by strength (absolute value); the printed number keeps its sign.
         sns.heatmap(corr_m.abs(), annot=corr_m.round(2), fmt="", cmap=CORR_CMAP, vmin=0, vmax=1,
@@ -1180,15 +1220,17 @@ elif halaman.startswith("1."):
         for t_ in ax.texts:
             t_.set_color("#FFFFFF" if abs(float(t_.get_text())) >= .6 else INK)
         ax.set_title("Correlation strength")
-        show(fig)
+        show_fixed(fig)
     with h2:
-        fig, ax = plt.subplots(figsize=(4.6, 2.7))
+        fig, ax = plt.subplots(figsize=(4.8, 2.9))
+        fig.subplots_adjust(left=.12, right=.97, top=.95, bottom=.17)
         sns.scatterplot(data=df, x="Income", y="Spending", hue="Gender", palette=GENDER_PALETTE,
                         s=38, edgecolor="white", ax=ax)
         ax.legend(title="")
-        show(fig)
+        show_fixed(fig)
     r_is = df[FITUR].corr().loc["Income", "Spending"]
-    takeaway(f"Income–Spending correlation is only <b>{r_is:.2f}</b>, yet the points form clear groups. "
+    takeaway("Darker shade means a stronger link; the sign is in the number. "
+             f"Income–Spending correlation is only <b>{r_is:.2f}</b>, yet the points form clear groups. "
              "A good fit for clustering.")
 
 # =============================================================================
@@ -1217,14 +1259,16 @@ elif halaman.startswith("2."):
 
     takeaway("<b>Standardized</b> means each feature is rescaled to a comparable range so none dominates the distance calculation. "
              "<b>One-hot encoded</b> turns each category (such as Low, Mid, High) into its own 0/1 column, "
-             "which is why S3 has more <b>dimensions</b>: the number of columns the model sees.")
+             "which is why S3 has more <b>dimensions</b>: the number of columns the model sees. "
+             "S4 feeds the Overview and Steps 4 to 6; Step 3 compares all four.")
 
     stitle("Standardization")
-    raw = df[["Income", "Spending"]]
+    raw = df[FITUR]
+    X1 = scenarios["S1"]
     fig, axes = plt.subplots(1, 2, figsize=(8.5, 2.5))
-    for k in ["Income", "Spending"]:
+    for k in FITUR:
         sns.kdeplot(raw[k], ax=axes[0], color=C_FITUR[k], fill=True, alpha=.2, linewidth=2, label=k)
-        sns.kdeplot(X4[k], ax=axes[1], color=C_FITUR[k], fill=True, alpha=.2, linewidth=2, label=k)
+        sns.kdeplot(X1[k], ax=axes[1], color=C_FITUR[k], fill=True, alpha=.2, linewidth=2, label=k)
     axes[0].set_title("Before · different scales")
     axes[1].set_title("After · comparable scales")
     for ax in axes:
@@ -1236,8 +1280,8 @@ elif halaman.startswith("2."):
 
     stitle("Groups for profiling")
     fig, axes = plt.subplots(1, 3, figsize=(9.5, 2.4))
-    palettes = {"Age_group": [BLUE, ORANGE, GREEN, PURPLE], "Income_group": [BLUE, ORANGE, GREEN],
-                "Spending_group": [BLUE, ORANGE, GREEN]}
+    palettes = {"Age_group": [C_FITUR["Age"]] * 4, "Income_group": [C_FITUR["Income"]] * 3,
+                "Spending_group": [C_FITUR["Spending"]] * 3}
     for ax, col_ in zip(axes, ["Age_group", "Income_group", "Spending_group"]):
         cnt = df[col_].value_counts().sort_index()
         bars = ax.bar(cnt.index.astype(str), cnt.values, color=palettes[col_][:len(cnt)], width=.65)
@@ -1252,30 +1296,34 @@ elif halaman.startswith("2."):
 elif halaman.startswith("3."):
     header("Step 3", "K-Means")
 
-    side_label("Parameters")
-    k_min, k_max = st.sidebar.slider("Segments to test (k range)", 2, 12, (2, 10),
-                                    help="The range of segment counts to compare. The charts show how each count scores so you can pick a good one.")
+    pk, _ = st.columns([2, 3])
+    k_min, k_max = pk.slider("Range of k to test", 2, 12, (2, 10),
+                             help="The charts show how each segment count scores so you can pick a good one.")
     hasil = kmeans_grid(scenarios, k_min, k_max, data_key)
 
-    c1, c2 = st.columns(2)
+    c1, c2 = st.columns(2, gap="large")
     with c1:
-        fig, ax = plt.subplots(figsize=(4.2, 2.6))
+        fig, ax = plt.subplots(figsize=(4.4, 2.8))
+        fig.subplots_adjust(left=.14, right=.97, top=.88, bottom=.19)
         for n_, d_ in hasil.groupby("Skenario"):
-            ax.plot(d_["k"], d_["Inertia"], marker="o", lw=2, color=SCENARIO_PALETTE[n_], label=n_)
-        ax.set_title("Elbow · inertia")
+            ax.plot(d_["k"], d_["Inertia"] / d_["Inertia"].iloc[0], marker="o", lw=2,
+                    color=SCENARIO_PALETTE[n_], label=n_)
+        ax.set_title("Elbow · relative inertia")
         ax.set_xlabel("k")
         ax.legend()
-        show(fig)
+        show_fixed(fig)
     with c2:
-        fig, ax = plt.subplots(figsize=(4.2, 2.6))
+        fig, ax = plt.subplots(figsize=(4.4, 2.8))
+        fig.subplots_adjust(left=.14, right=.97, top=.88, bottom=.19)
         for n_, d_ in hasil.groupby("Skenario"):
             ax.plot(d_["k"], d_["Silhouette"], marker="o", lw=2, color=SCENARIO_PALETTE[n_], label=n_)
         ax.set_title("Silhouette score")
         ax.set_xlabel("k")
         ax.legend()
-        show(fig)
+        show_fixed(fig)
 
-    takeaway("<b>Elbow:</b> inertia shows how tightly customers sit around their segment center. "
+    takeaway("<b>Elbow:</b> inertia shows how tightly customers sit around their segment center "
+             "(drawn relative to the first k so scenarios can be compared). "
              "Look for the bend where adding segments stops helping much. "
              "<b>Silhouette:</b> higher means segments are more clearly separated.")
 
@@ -1304,7 +1352,7 @@ elif halaman.startswith("3."):
 
     stitle("Final model")
     c1, c2 = st.columns(2)
-    skn = c1.selectbox("Feature scenario", list(scenarios.keys()), index=3,
+    skn = c1.selectbox("Feature scenario", list(scenarios.keys()), index=3, format_func=lambda c_: SC_NAMES[c_],
                     help="Which customer information the model uses. S4 uses only income and spending. See Feature Engineering for all four.")
     k_final = c2.slider("Number of segments (k)", 2, 12, 5,
                        help="How many customer groups K-Means should create.")
@@ -1317,7 +1365,7 @@ elif halaman.startswith("3."):
     cluster_report(d_km, "Cluster", centroid=True)
 
     st.download_button("Download results (CSV)", d_km.to_csv(index=False).encode("utf-8"),
-                       "hasil_kmeans.csv", "text/csv")
+                       "kmeans_results.csv", "text/csv")
 
 # =============================================================================
 # 4. HIERARCHICAL
@@ -1325,31 +1373,28 @@ elif halaman.startswith("3."):
 elif halaman.startswith("4."):
     header("Step 4", "Hierarchical")
 
-    side_label("Parameters")
-    p = st.sidebar.slider("Branches shown (dendrogram leaves)", 5, 40, 20,
-                      help="How many branches of the tree are drawn. Only affects the chart, not the segments.")
-    garis = st.sidebar.slider("Cut-off height (distance)", 1.0, 20.0, 7.0, .5,
-                      help="Where the tree is cut. A higher line gives fewer, broader groups; a lower line gives more, smaller groups.")
+    ph, _ = st.columns([2, 3])
+    n_cl = ph.slider("Number of segments", 2, 10, 5)
 
     Z = linkage(X4, method="ward")
+    # Cut height that yields exactly n_cl groups: midway between the two merges that bracket it.
+    garis = (Z[-n_cl, 2] + Z[-(n_cl - 1), 2]) / 2
     fig, ax = plt.subplots(figsize=(8.2, 3.0))
-    dendrogram(Z, truncate_mode="lastp", p=p, leaf_rotation=90, ax=ax, color_threshold=garis,
+    dendrogram(Z, truncate_mode="lastp", p=20, leaf_rotation=90, ax=ax, color_threshold=garis,
                above_threshold_color=GRAY)
     ax.axhline(garis, color=ORANGE, ls="--", lw=1.2)
     ax.set_title("Dendrogram")
     ax.set_ylabel("Distance")
     show(fig)
 
-    n_cl = st.slider("Number of segments to use", 2, 10, 5,
-                     help="How many groups the hierarchical model creates for the results below.")
     d_hc = df.copy()
     d_hc["Cluster_H"] = AgglomerativeClustering(n_clusters=n_cl, linkage="ward").fit_predict(X4)
 
     metric_row(metrik(X4, d_hc["Cluster_H"]))
-    cluster_report(d_hc, "Cluster_H")
+    cluster_report(d_hc, "Cluster_H", note=False)
 
     st.download_button("Download results (CSV)", d_hc.to_csv(index=False).encode("utf-8"),
-                       "hasil_hierarchical.csv", "text/csv")
+                       "hierarchical_results.csv", "text/csv")
 
 # =============================================================================
 # 5. DBSCAN
@@ -1358,7 +1403,7 @@ elif halaman.startswith("5."):
     header("Step 5", "DBSCAN")
 
     stitle("Neighbor distance (k-distance)")
-    ms_list = st.multiselect("Minimum customers per group (min_samples)", list(range(3, 11)), [4, 5, 7],
+    ms_list = st.multiselect("Minimum customers per group (min_samples)", list(range(3, 13)), [4, 5, 7],
                           help="How many customers must sit close together to count as a crowd. Each choice draws one curve.")
     if ms_list:
         fig, axes = plt.subplots(1, len(ms_list), figsize=(2.8 * len(ms_list), 2.3), sharey=True)
@@ -1368,7 +1413,7 @@ elif halaman.startswith("5."):
             ax.plot(np.sort(dist[:, -1]), color=BLUE, lw=2)
             ax.set_title(f"min_samples = {ms}")
             ax.set_xlabel("Points")
-        axes[0].set_ylabel("k-distance")
+        axes[0].set_ylabel("Distance to nearest neighbors")
         plt.tight_layout()
         show(fig)
         takeaway("Each curve shows how far every customer is from their nearest neighbors, sorted. "
@@ -1376,9 +1421,9 @@ elif halaman.startswith("5."):
 
     stitle("Silhouette by eps × min_samples")
     grid = dbscan_grid(X4, data_key).pivot(index="min_samples", columns="eps", values="Silhouette")
-    fig, ax = plt.subplots(figsize=(8.0, 2.6))
+    fig, ax = plt.subplots(figsize=(11, 3.6))
     sns.heatmap(grid, annot=True, fmt=".2f", cmap="Blues", ax=ax, cbar=False,
-                linewidths=2, linecolor="white", annot_kws=dict(fontsize=8))
+                linewidths=2, linecolor="white", annot_kws=dict(fontsize=7))
     show(fig)
 
     takeaway("Each cell is the silhouette score for one eps and min_samples pair. Darker is better, "
@@ -1415,7 +1460,7 @@ elif halaman.startswith("5."):
     cluster_report(d_db, "Cluster_DB")
 
     st.download_button("Download results (CSV)", d_db.to_csv(index=False).encode("utf-8"),
-                       "hasil_dbscan.csv", "text/csv")
+                       "dbscan_results.csv", "text/csv")
 
     if (~mask).mean() > .2:
         takeaway("Over <b>20% of customers</b> are left unassigned. The silhouette score ignores them, "
@@ -1453,7 +1498,12 @@ else:
                                               ("DBI", "Davies-Bouldin", "lower is better"),
                                               ("CH", "Calinski-Harabasz", "higher is better")]):
         vals = [res[m][key] for m in res]
-        bars = ax.bar(list(res), vals, color=[MODEL_PALETTE[m] for m in res], width=.52, alpha=.88)
+        bars = ax.bar([m + "*" if m == "DBSCAN" else m for m in res], vals,
+                      color=[MODEL_PALETTE[m] for m in res], width=.52)
+        for b_, m_ in zip(bars, res):
+            if m_ == "DBSCAN":
+                b_.set_hatch("//")
+                b_.set_edgecolor("white")
         ax.tick_params(axis="x", labelsize=8)
         ax.bar_label(bars, fmt="%.2f" if key != "CH" else "%.0f", padding=2, fontweight="bold")
         ax.set_title(judul, fontsize=9.5, pad=22)
@@ -1463,7 +1513,7 @@ else:
     plt.tight_layout()
     show(fig)
     if "DBSCAN" in res:
-        st.caption(f"DBSCAN scores exclude {noise_pct:.0f}% noise.")
+        st.caption(f"*DBSCAN scores exclude the {noise_pct:.0f}% of customers flagged as noise.")
 
     stitle("Segmentation by model")
     cols = st.columns(3, gap="medium")
@@ -1474,8 +1524,8 @@ else:
             draw_scatter(ax, d, m, info, legend=False)
             ax.set_title(m, pad=8)
             ax.tick_params(labelsize=8)
-            fig.tight_layout(pad=1.1)
-            show(fig)
+            fig.subplots_adjust(left=.17, right=.97, top=.86, bottom=.2)
+            show_fixed(fig)
             legend_items = "".join(
                 f'<span><b style="color:{info[cid]["color"]}">●</b> {info[cid]["name"]} ({info[cid]["n"]})</span>'
                 for cid in sorted(info)
@@ -1492,15 +1542,20 @@ else:
         chip(cols[1], "Davies-Bouldin", best_dbi, f"{res[best_dbi]['DBI']:.3f}", MODEL_PALETTE[best_dbi])
         chip(cols[2], "Calinski-Harabasz", best_ch, f"{res[best_ch]['CH']:.0f}", MODEL_PALETTE[best_ch])
 
-    winners = [best_sil, best_dbi, best_ch]
-    leader = max(set(winners), key=winners.count)
-    msg = f"At k = <b>{k}</b>, <b>{leader}</b> leads on <b>{winners.count(leader)} of 3</b> metrics."
+    full = ["K-Means", "Hierarchical"]
+    wins = {m_: 0 for m_ in full}
+    for key_, pick in [("Silhouette", max), ("DBI", min), ("CH", max)]:
+        wins[pick(full, key=lambda m_: res[m_][key_])] += 1
+    rec = max(full, key=lambda m_: wins[m_])
+    other = [m_ for m_ in full if m_ != rec][0]
+    msg = (f"Choose <b>{rec}</b> at k = <b>{k}</b>: it leads {other} on <b>{wins[rec]} of 3</b> metrics "
+           "and places every customer in a segment.")
     if "DBSCAN" not in res:
         msg += " DBSCAN found fewer than 2 clusters with these settings."
     elif noise_pct > 0:
         msg += (f" DBSCAN leaves <b>{int((~mask).sum())}</b> customers ({noise_pct:.0f}%) unassigned and its "
-                "scores exclude them, so it is not directly comparable.")
-    msg += " Winners reflect scores only; prefer the model whose segments you can explain and act on."
+                "scores exclude them, so it is not compared directly.")
+    stitle("Recommendation")
     takeaway(msg)
 
 # =============================================================================
