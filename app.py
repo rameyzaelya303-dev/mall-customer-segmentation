@@ -51,7 +51,7 @@ GREEN = "#B6D5B5"
 GREEN_L = "#D3E8D2"
 GREEN_D = "#8CBF8E"
 GREEN_DD = "#6E9A78"
-GRAY = GREEN_DD  # noise points and neutral lines use a deep sage instead of a dull gray
+GRAY = "#9CA3AF"  # neutral gray: noise points and neutral lines, apart from the pastel cluster hues
 
 CLUSTER_PALETTE = [ROSE, BLUE, GREEN, BLUE_D, PINK_L, GREEN_D, PINK_DD, BLUE_L, GREEN_L]
 DENDRO_PALETTE = [BLUE_D, PINK_D, GREEN_D, BLUE_DD, ROSE, GREEN_DD, BLUE, PINK, "#9BC7A0", "#9DC0E6"]
@@ -722,7 +722,8 @@ def draw_scatter(ax, df, col, info, centroid=False, legend=True):
         noise = cid == -1
         ax.scatter(sub["Income"], sub["Spending"], s=16 if noise else 23,
                    c=info[cid]["color"], marker="x" if noise else "o", alpha=.85,
-                   edgecolor=info[cid]["color"] if noise else mix(info[cid]["color"], INK, .3), linewidth=.6,
+                   linewidth=1.1 if noise else .6,
+                   **({} if noise else dict(edgecolor=mix(info[cid]["color"], INK, .3))),
                    label=label(cid, info))
         if centroid and not noise:
             ax.scatter(sub["Income"].mean(), sub["Spending"].mean(), c=INK, marker="X",
@@ -895,7 +896,7 @@ def cluster_report(df, col, centroid=False, after_segments=None, compact=False, 
         show_fixed(fig)
 
     if -1 in ids:
-        takeaway("× marks are customers outside any segment.")
+        takeaway("Gray × marks are customers outside any segment.")
     if after_segments is not None:
         after_segments(info, total)
 
@@ -1278,8 +1279,7 @@ elif halaman.startswith("1."):
         ax.legend(title="")
         show_fixed(fig)
     r_is = df[FITUR].corr().loc["Income", "Spending"]
-    takeaway("Darker shade means a stronger link; the sign is in the number. "
-             f"Income–Spending correlation is only <b>{r_is:.2f}</b>, yet the points form clear groups. "
+    takeaway(f"Income–Spending correlation is only <b>{r_is:.2f}</b>, yet the points form clear groups. "
              "A good fit for clustering.")
 
 # =============================================================================
